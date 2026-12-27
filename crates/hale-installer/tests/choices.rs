@@ -194,7 +194,7 @@ fn a_subscription_installs_no_program_unasked() {
         .enter()
         .press(Code::Down)
         .shows("Anthropic")
-        .shows("sana sormadan kurmaz");
+        .shows("Claude hesabınla girersin");
     s.enter().shows("Aboneliğimle, Claude").hold(2100.0);
     let memo = s.plan()["memo"].clone();
     assert_eq!((&memo["service"], &memo["agents"]), (&json!("claude"), &json!([])));

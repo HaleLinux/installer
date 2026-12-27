@@ -90,10 +90,9 @@
       "id": "claude",
       "during_install": false,
       "name": "Claude",
-      "agent": "claude-code",
       "text": {
-        "tr": "Anthropic'in kendi programı Claude Code üzerinden çalışır. Memo onu sana sormadan kurmaz; sen yine Memo ile konuşursun.",
-        "en": "Works through Claude Code, Anthropic's own program. Memo does not install it without asking you, and you still talk to Memo."
+        "tr": "Claude hesabınla girersin; kullanım, planının sınırlarından düşer. Giriş, Memo'yla gelen bağımsız bir program üzerinden yapılır; Anthropic'in kendi programı değildir.",
+        "en": "You sign in with your Claude account; use counts against the limits of your plan. The sign-in runs through an independent program that comes with Memo, not one made by Anthropic."
       }
     }
   ],
