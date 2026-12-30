@@ -10,7 +10,7 @@ repository = "https://github.com/HaleLinux/installer"
 publish = false
 
 [workspace.dependencies]
-hale-ui = { git = "https://github.com/HaleLinux/ui", branch = "themes", default-features = false }
+hale-ui = { git = "https://github.com/HaleLinux/ui", default-features = false }
 qrcodegen = "1.8"
 rqrr = { version = "0.10", default-features = false }
 rustix = { version = "1.1.7", features = ["event", "fs", "mount", "process", "stdio", "system"] }
