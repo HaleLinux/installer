@@ -115,8 +115,12 @@ impl Foot {
 
     /// The rest of the ring closes while a key is held.
     #[must_use]
-    pub fn held(mut self, part: f32) -> Self {
+    pub fn held(mut self, part: f32, env: &Env) -> Self {
         self.held = part;
+        if part > 0.0 && env.compact() {
+            // The words about the ring need the room of the key, and nobody presses it now.
+            self.left = vec![button_back(t("Geri", "Back"), Msg::Back, "back")];
+        }
         self
     }
 
@@ -179,9 +183,11 @@ pub fn back() -> Node<Msg> {
 /// Something that leads back where one was, as Escape does.
 #[must_use]
 pub fn way_back(words: Words, msg: Msg, id: &'static str) -> Node<Msg> {
-    row![link(words, msg).id(id).icon(Icon::Left).framed(), key_cap("Esc")]
-        .gap(12.0)
-        .items(Align::Center)
+    row![button_back(words, msg, id), key_cap("Esc")].gap(12.0).items(Align::Center)
+}
+
+fn button_back(words: Words, msg: Msg, id: &'static str) -> Node<Msg> {
+    link(words, msg).id(id).icon(Icon::Left).framed().into()
 }
 
 /// The sentence below the title of a sheet.

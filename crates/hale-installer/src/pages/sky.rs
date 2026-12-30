@@ -263,26 +263,35 @@ fn halo(side: u32, mood: Mood) -> Option<Picture> {
             let strong = if part < 0.68 { (part - 0.5) / 0.18 } else { (1.0 - part) / 0.32 };
             let glow = f32::from(light.halo.a) * strong.clamp(0.0, 1.0);
             let mark = tick(dx, dy, far, unit) * f32::from(light.ticks.a);
-            let (color, a) = if mark > glow { (light.ticks, mark) } else { (light.halo, glow) };
+            // The mark lies on the light.
+            let a = mark + glow * (1.0 - mark / 255.0);
+            let part = if a > 0.0 { mark / a } else { 0.0 };
+            let mix = |glow: u8, mark: u8| {
+                (f32::from(glow) + (f32::from(mark) - f32::from(glow)) * part).round() as u8
+            };
+            let (on, under) = (light.ticks, light.halo);
             let a = if a > 0.0 { a + noise(x as f32, y as f32) } else { 0.0 };
-            rgba.extend([color.r, color.g, color.b, a.clamp(0.0, 255.0) as u8]);
+            let a = a.clamp(0.0, 255.0) as u8;
+            rgba.extend([mix(under.r, on.r), mix(under.g, on.g), mix(under.b, on.b), a]);
         }
     }
     Picture::from_rgba(side, side, &rgba)
 }
 
-/// How much of a pixel belongs to the mark of an hour.
+/// How much of a pixel belongs to the mark of an hour. In a small ring the marks stay long enough to be seen
+/// as lines.
 fn tick(dx: f32, dy: f32, far: f32, unit: f32) -> f32 {
     let outer = (RING - 20.0) * unit;
-    if far > outer + 1.0 || far < (RING - 36.0) * unit {
+    let short = (7.0 * unit).max(4.5);
+    if far > outer + 1.0 || far < outer - 2.0 * short - 1.0 {
         return 0.0;
     }
     let hour = dy.atan2(dx) / std::f32::consts::TAU * 24.0;
     let nearest = hour.round();
-    let long = if (nearest as i32).rem_euclid(6) == 0 { 14.0 } else { 7.0 };
+    let long = if (nearest as i32).rem_euclid(6) == 0 { 2.0 * short } else { short };
     let aside = ((hour - nearest) / 24.0 * std::f32::consts::TAU).sin().abs() * far;
-    let across = (unit.max(0.6) - aside + 0.5).clamp(0.0, 1.0);
-    let along = (outer - far + 0.5).min(far - (outer - long * unit) + 0.5).clamp(0.0, 1.0);
+    let across = (unit.max(0.7) - aside + 0.5).clamp(0.0, 1.0);
+    let along = (outer - far + 0.5).min(far - (outer - long) + 0.5).clamp(0.0, 1.0);
     across * along
 }
 
@@ -297,6 +306,19 @@ mod tests {
         }
         assert_eq!(tick(0.0, 0.0, 0.0, 1.0), 0.0);
         assert!(tick(224.0, 0.0, 224.0, 1.0) > 0.9);
+    }
+
+    #[test]
+    fn every_hour_is_a_line_in_the_smallest_ring_too() {
+        // The ring beside the sheet at 1366 by 768.
+        let unit = 141.0 / RING;
+        let mut hours = [0.0; 24];
+        for (x, y) in (-141..141).flat_map(|x| (-141..141).map(move |y| (x, y))) {
+            let (dx, dy) = (x as f32 + 0.5, y as f32 + 0.5);
+            let hour = (dy.atan2(dx) / std::f32::consts::TAU * 24.0).round() as i32;
+            hours[hour.rem_euclid(24) as usize] += tick(dx, dy, dx.hypot(dy), unit);
+        }
+        assert!(hours.iter().all(|seen| *seen > 4.0), "{hours:?}");
     }
 
     #[test]

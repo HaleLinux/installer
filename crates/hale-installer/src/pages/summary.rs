@@ -224,7 +224,7 @@ pub fn view(app: &Installer, env: &Env) -> Node<Msg> {
     let held = env.held("action");
     let start =
         action(t("Basılı tut ve kur", "Hold to install"), Msg::Start).hold(HOLD).icon(Icon::Return);
-    let mut foot = Foot::new(app, start).held(held);
+    let mut foot = Foot::new(app, start).held(held, env);
     if held > 0.0 {
         foot = foot.word(t("Halka kapanınca başlar", "It starts when the ring closes"));
     }
