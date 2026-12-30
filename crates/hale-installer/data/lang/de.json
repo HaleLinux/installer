@@ -904,7 +904,7 @@
  "{} and {}": "{} und {}",
  "{} is downloaded after the first login": "{} wird nach der ersten Anmeldung heruntergeladen",
  "{} is downloaded beside it after the first login": "{} wird nach der ersten Anmeldung dazu heruntergeladen",
- "{} left free on the disk": "{} bleiben auf der Festplatte frei",
+ "{} left free on the disk": "{} bleiben frei",
  "{} to download": "{} herunterzuladen",
  "{} to download, {} on the disk": "{} herunterzuladen, {} auf der Festplatte",
  "{} to download; if that fails, the one on this stick is installed": "{} herunterzuladen; klappt das nicht, wird die auf diesem Stick installiert",

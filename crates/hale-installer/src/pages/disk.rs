@@ -2,7 +2,7 @@
 
 use hale_ui::prelude::*;
 
-use super::stage::{Foot, lead, on_sheet};
+use super::stage::{Foot, Ground, lead, on_sheet};
 use crate::app::{Installer, Msg as All};
 use crate::machine::{Disk, Kind, Machine};
 use crate::words::{list, size};
@@ -102,19 +102,18 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
         return on_sheet(app, env, Foot::new(app, main).link(again()), title, body);
     };
     let rows: Vec<_> = app.machine().map(rows).unwrap_or_default();
-    let count = rows.len() as f32;
+    let count = rows.len();
     let picker =
         choice("disks", rows, Some(app.disk.at), |row| All::Disk(Msg::Pick(row))).autofocus();
     let reasons = app.machine().map(reasons).unwrap_or_default();
-    // The list never pushes the consequences off the page.
-    let calm = reasons.is_empty() && !(disk.usable && disk.space().is_some());
-    let most = env.pick(3.0, 5.0) + if calm { 1.0 } else { 0.0 };
-    let picker = if count > most { picker.height(ROW * most) } else { picker };
+    // Where every line counts, a reason is worth more than what is said again on the last page.
+    let calm = reasons.is_empty() || !env.compact();
+    let picker = picker.height(room(env, disk, &reasons, calm).min(count as f32 * ROW));
     let under = t(
         "Kurulum başlayana kadar hiçbir diske bir şey yazılmaz.",
         "Nothing is written to any disk until the installation starts.",
     );
-    let mut body = vec![lead(env, under), picker];
+    let mut body = if calm { vec![lead(env, under), picker] } else { vec![picker] };
     body.extend(reasons.into_iter().map(|why| text(why).size(14.0).ink(Ink::Text2).into()));
     if disk.usable {
         body.push(bar(disk));
@@ -122,7 +121,32 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
     }
     let main = action(t("Devam", "Continue"), All::Next).enabled(disk.usable);
     let foot = Foot::new(app, main).link(again());
-    on_sheet(app, env, foot, title, column(body).gap(env.pick(14.0, 26.0)))
+    on_sheet(app, env, foot, title, column(body).gap(gap(env)))
+}
+
+fn gap(env: &Env) -> f32 {
+    env.pick(14.0, 26.0)
+}
+
+/// How high the list of disks may be, in half rows, so that one sees that it goes on: what is said about
+/// the chosen disk is never pushed off the page.
+fn room(env: &Env, disk: &Disk, reasons: &[Words], calm: bool) -> f32 {
+    // Heading, foot and the edges of the sheet.
+    let mut left = Ground::of(env).sheet[3] - env.pick(152.0, 225.0);
+    if calm {
+        left -= env.pick(24.0, 30.0) + gap(env);
+    }
+    for why in reasons {
+        left -= if why.en.chars().count() > 110 { 40.0 } else { 20.0 } + gap(env);
+    }
+    if disk.usable {
+        const BAR: f32 = 86.0;
+        const NOTE: f32 = 74.0;
+        const HINT: f32 = 12.0 + 40.0;
+        let ways = if disk.space().is_some() { 2.0 * ROW + 16.0 } else { HINT };
+        left -= BAR + ways + NOTE + 2.0 * gap(env);
+    }
+    (left / ROW * 2.0).floor().max(3.0) / 2.0 * ROW
 }
 
 /// A reason that is longer than this has no room in the row of the disk.

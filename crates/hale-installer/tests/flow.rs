@@ -3,9 +3,10 @@
 mod common;
 
 use common::*;
+use hale_installer::machine::Disk;
 use hale_installer::pages::Page;
 use hale_installer::world::{Around, Guard, Leave, Line, Refusal};
-use hale_ui::{Code, t};
+use hale_ui::{Code, Lang, t};
 
 fn new_computer() -> Play {
     Play::new(laptop(vec![empty_disk()]))
@@ -421,4 +422,33 @@ fn a_plan_that_never_comes_leaves_the_pages() {
     let mut s = Scene::unattended(new_computer(), "hale.auto=http://10.0.2.2/plan.json");
     s.shows("Hangi dili konuşuyorsun?");
     s.up_to_the_summary().shows("Kurmaya hazır");
+}
+
+#[test]
+fn what_happens_to_the_disk_is_never_pushed_off_the_page() {
+    for size in [(1024, 768, 1.0), (1366, 768, 1.0), (1920, 1080, 1.0), (2560, 1440, 1.0)] {
+        for (count, why) in [
+            (0, None),
+            (2, Some(hale_install::messages::disk_twin())),
+            (6, Some(hale_install::messages::disk_twin())),
+            (6, Some(hale_install::messages::disk_needs_uefi())),
+        ] {
+            let other = |n: usize| Disk {
+                path: format!("/dev/sd{n}"),
+                model: "USB3.0 SSD".into(),
+                size: 480_000_000_000,
+                why_not: why.as_ref().map(|w| t(w.tr.clone(), w.en.clone())),
+                ..Disk::default()
+            };
+            let mut disks = vec![windows_disk(), stick()];
+            disks.extend((0..count).map(other));
+            let mut s = Scene::new(Play::new(laptop(disks)), Lang::En, size);
+            s.to(Page::Disk).press(Code::Tab).press(Code::Down).shows("This will be erased");
+            let seen = |id: &str| s.stage.reach().iter().find(|r| r.id == id.into()).unwrap().seen;
+            let ([_, top, _, height], [_, foot, ..]) = (seen("mode"), seen("again"));
+            // The warning of two lines below it, and air around it.
+            assert!(foot - (top + height) >= 16.0 + 70.0 + 8.0, "{size:?}, {count}: {top} {foot}");
+            assert!(seen("disks")[3] >= 1.5 * 68.0, "{size:?}, {count}");
+        }
+    }
 }

@@ -72,9 +72,9 @@ the way on at its lower right. Behind it is the sky, and the ring in it grows wi
 room beside the sheet, the ring stands small at the top of the rail.
 
 The pages wear the desktop Tan. The page “How should your desktop look?” shows Tan, Ada and Pano as they are;
-whoever does not choose gets Tan. The pictures (`data/desktops`) are taken from the designs, by night and by day, in
-Turkish and in English. The look that is chosen holds for the pages at once and for the installed system; F2, or the
-button at the foot of the rail, changes between night and day from anywhere.
+whoever does not choose gets Tan. The small pictures are painted by `hale-ui`, the same as in
+Hale Center. The look that is chosen holds for the pages at once and for the installed system; F2, or the button at
+the foot of the rail, changes between night and day from anywhere.
 
 Nothing is written before the summary, and there only after Enter or the pointer was held for two seconds.
 Then the ring closes with the progress of the engine, what is happening now stands in it, and below it a slow

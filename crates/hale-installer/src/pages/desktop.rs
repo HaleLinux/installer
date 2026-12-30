@@ -1,15 +1,8 @@
-//! Which desktop, and dark or light? The three desktops of Hale side by side, as they really look. What is
+//! Which desktop, and dark or light? The three desktops of Hale side by side, as small true pictures. What is
 //! chosen for the light holds for the pages of the installer at once.
 
-use std::cell::RefCell;
-use std::rc::Rc;
-
 use hale_ui::prelude::*;
-use hale_ui::{Corner, Picture, icon, picture, pressable, segmented};
-use zune_jpeg::JpegDecoder;
-use zune_jpeg::zune_core::bytestream::ZCursor;
-use zune_jpeg::zune_core::colorspace::ColorSpace;
-use zune_jpeg::zune_core::options::DecoderOptions;
+use hale_ui::{Corner, Desk, Style, icon, pressable, segmented};
 
 use super::stage::{Foot, Ground, lead, on_sheet};
 use crate::app::{Installer, Msg as All};
@@ -83,30 +76,11 @@ impl Desktop {
         Self::ALL[(self as i8 + steps).clamp(0, 2) as usize]
     }
 
-    /// The picture of it, 880 by 550.
-    fn drawn(self, mood: Mood, lang: Lang) -> &'static [u8] {
-        macro_rules! pictures {
-            ($name:literal) => {
-                match (mood == Mood::Day, lang) {
-                    (false, Lang::Tr) => {
-                        include_bytes!(concat!("../../data/desktops/", $name, "-night-tr.jpg"))
-                    }
-                    (false, _) => {
-                        include_bytes!(concat!("../../data/desktops/", $name, "-night-en.jpg"))
-                    }
-                    (true, Lang::Tr) => {
-                        include_bytes!(concat!("../../data/desktops/", $name, "-day-tr.jpg"))
-                    }
-                    (true, _) => {
-                        include_bytes!(concat!("../../data/desktops/", $name, "-day-en.jpg"))
-                    }
-                }
-            };
-        }
+    fn style(self) -> Style {
         match self {
-            Self::Tan => pictures!("tan"),
-            Self::Ada => pictures!("ada"),
-            Self::Pano => pictures!("pano"),
+            Self::Tan => Style::Tan,
+            Self::Ada => Style::Ada,
+            Self::Pano => Style::Pano,
         }
     }
 }
@@ -178,53 +152,6 @@ impl Look {
     }
 }
 
-/// The pictures in the size they are shown at.
-#[derive(Default)]
-pub struct Previews(RefCell<Vec<(Shown, Rc<Picture>)>>);
-
-/// Which one: desktop, mood, language and width in pixels.
-type Shown = (Desktop, Mood, Lang, u32);
-
-impl Previews {
-    fn of(&self, desktop: Desktop, env: &Env, width: f32) -> Option<Rc<Picture>> {
-        let px = (width * env.scale).round() as u32;
-        let shown = (desktop, env.mood, env.lang, px);
-        let mut all = self.0.borrow_mut();
-        if let Some((_, picture)) = all.iter().find(|(one, _)| *one == shown) {
-            return Some(Rc::clone(picture));
-        }
-        let round = env.corner(Corner::Row) * env.scale / px as f32;
-        let picture = Rc::new(unpacked(desktop.drawn(env.mood, env.lang), round)?);
-        let picture = Rc::new(picture.cover(px, (px as f32 * SHAPE).round() as u32));
-        // Night and day stay, so that one can go to and fro; another language or size replaces them.
-        all.retain(|((.., lang, width), _)| (*lang, *width) == (env.lang, px));
-        all.push((shown, Rc::clone(&picture)));
-        Some(picture)
-    }
-}
-
-/// Height by width of the pictures.
-const SHAPE: f32 = 0.625;
-
-/// One of our own pictures, with corners as round as this part of its width.
-fn unpacked(jpeg: &[u8], round: f32) -> Option<Picture> {
-    let options = DecoderOptions::new_safe().jpeg_set_out_colorspace(ColorSpace::RGBA);
-    let mut decoder = JpegDecoder::new_with_options(ZCursor::new(jpeg), options);
-    let mut rgba = decoder.decode().ok()?;
-    let (width, height) = decoder.dimensions()?;
-    let radius = round * width as f32;
-    for (n, pixel) in rgba.as_chunks_mut::<4>().0.iter_mut().enumerate() {
-        let (x, y) = ((n % width) as f32 + 0.5, (n / width) as f32 + 0.5);
-        let from_side = x.min(width as f32 - x);
-        let from_end = y.min(height as f32 - y);
-        if from_side < radius && from_end < radius {
-            let far = (radius - from_side).hypot(radius - from_end);
-            pixel[3] = ((radius - far + 0.5).clamp(0.0, 1.0) * 255.0) as u8;
-        }
-    }
-    Picture::from_rgba(width as u32, height as u32, &rgba)
-}
-
 #[must_use]
 pub fn view(app: &Installer, env: &Env) -> Node<All> {
     let gap = env.pick(14.0, 20.0);
@@ -287,15 +214,14 @@ fn cards(app: &Installer, env: &Env, width: f32, gap: f32) -> Node<All> {
 fn card(app: &Installer, env: &Env, desktop: Desktop, width: f32) -> Node<All> {
     const PAD: f32 = 9.0;
     let shown = width - 2.0 * PAD;
-    let drawn = app.previews.of(desktop, env, shown);
+    let drawn = hale_ui::desktop(&Desk::of(desktop.style()), env.mood, shown);
     let words = env.pick(14.0, 16.0);
     let mut name = vec![heading(desktop.title()).size(env.pick(18.0, 22.0)).width(FILL)];
     if app.desktop == desktop {
         name.push(icon(Icon::Check, 22.0, 2.2, Ink::Accent));
     }
-    let drawn = drawn.map_or_else(space, |drawn| picture(&drawn));
     col![
-        drawn.width(shown).height((shown * SHAPE).round()),
+        drawn.radius(env.corner(Corner::Row)),
         col![
             row(name).width(FILL).items(Align::Center).height(28.0),
             text(desktop.for_whom()).size(words).medium().ink(Ink::AccentText),
@@ -338,25 +264,6 @@ mod tests {
         assert_eq!(Desktop::Tan.beside(-1), Desktop::Tan);
         assert_eq!(Desktop::Tan.beside(1), Desktop::Ada);
         assert_eq!(Desktop::Pano.beside(1), Desktop::Pano);
-    }
-
-    #[test]
-    fn every_picture_can_be_unpacked_and_all_are_small() {
-        let mut bytes = 0;
-        for desktop in Desktop::ALL {
-            for (mood, lang) in [
-                (Mood::Night, Lang::Tr),
-                (Mood::Night, Lang::En),
-                (Mood::Day, Lang::Tr),
-                (Mood::Day, Lang::En),
-            ] {
-                let jpeg = desktop.drawn(mood, lang);
-                let picture = unpacked(jpeg, 0.04).unwrap();
-                assert_eq!((picture.width(), picture.height()), (880, 550));
-                bytes += jpeg.len();
-            }
-        }
-        assert!(bytes < 900_000, "{bytes}");
     }
 
     /// The engine takes every desktop and every look that can be chosen here.

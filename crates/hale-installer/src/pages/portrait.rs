@@ -5,8 +5,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use hale_ui::prelude::*;
-use hale_ui::tokens::MOTION_NORMAL;
-use hale_ui::{Id, Picture, picture, pressable};
+use hale_ui::{Picture, picture, pressable};
 
 use super::stage::{Foot, Ground, lead, on_sheet};
 use crate::app::{Installer, Msg as All};
@@ -123,20 +122,19 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
 
 fn one(state: &State, at: usize, size: f32, env: &Env) -> Node<All> {
     let chosen = state.at == at;
-    // The chosen one is the large one now; its place keeps a mark.
-    let there = env.ease(
-        Id::new(&format!("face {at}")),
-        if chosen { 0.35 } else { 1.0 },
-        if chosen { 0.35 } else { 1.0 },
-        MOTION_NORMAL,
-    );
     let Some(face) = state.round(at, size - 8.0, env) else { return space() };
     pressable(format!("picture-{at}").as_str(), Some(All::Portrait(at)), move |touched| {
-        let face = picture(&face).opacity(there).at(Align::Center, Align::Center);
+        let face = picture(&face).at(Align::Center, Align::Center);
         let mut layers = vec![face];
         if chosen || touched.focused || touched.hovered {
             let ink = if chosen { Ink::Accent } else { Ink::Border };
-            layers.push(ring(RingState::Idle).size(size).stroke(2.0).ink(ink).into());
+            layers.push(
+                ring(RingState::Idle)
+                    .size(size)
+                    .stroke(if chosen { 3.0 } else { 2.0 })
+                    .ink(ink)
+                    .into(),
+            );
         }
         stack(layers).width(size).height(size)
     })

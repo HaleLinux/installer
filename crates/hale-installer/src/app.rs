@@ -11,7 +11,7 @@ use hale_ui::{Design, Style};
 
 use crate::auto::{self, Auto, End};
 use crate::machine::{Disk, Machine};
-use crate::pages::desktop::{Desktop, Look, Previews};
+use crate::pages::desktop::{Desktop, Look};
 use crate::pages::{
     self, Page, apps, desktop, disk, end, lock, look, memo, network, person, place, portrait,
     signin, sky, summary, work,
@@ -107,7 +107,6 @@ pub struct Installer {
     pub portrait: portrait::State,
     /// What the pages stand on, painted once.
     pub skies: sky::Skies,
-    pub previews: Previews,
     /// Counts the pages shown, so that each one can appear softly.
     pub visit: u32,
     /// What was on the screen before.
@@ -149,7 +148,6 @@ impl Installer {
             desktop: Desktop::default(),
             portrait: portrait::State::default(),
             skies: sky::Skies::default(),
-            previews: Previews::default(),
             visit: 0,
             splash: Splash::default(),
             changing: false,
