@@ -13,7 +13,7 @@ fn plan(change: impl FnOnce(&mut Value)) -> Plan {
         "user": {"name": "deniz", "full_name": "Deniz Kaya", "password": "123456", "autologin": false},
         "hostname": "hale", "apps": ["org.mozilla.firefox"],
         "memo": {"mode": "free", "provider": "", "api_key": "", "model": ""},
-        "image": {"source": "docker://ghcr.io/hale-linux/hale:45", "target": "ghcr.io/hale-linux/hale:45", "insecure": false}
+        "image": {"source": "docker://ghcr.io/halelinux/hale:45", "target": "ghcr.io/halelinux/hale:45", "insecure": false}
     });
     change(&mut plan);
     Plan::read(plan.to_string().as_bytes()).unwrap()
@@ -200,7 +200,7 @@ fn applications_memo_and_image() {
         let source = source.to_owned();
         wrong(move |p| p["image"]["spare"] = json!({"source": source, "insecure": true}))
     };
-    assert_eq!(spare("docker://127.0.0.1:5000/hale-linux/hale:45"), [""; 0]);
+    assert_eq!(spare("docker://127.0.0.1:5000/halelinux/hale:45"), [""; 0]);
     assert_eq!(spare("docker://registry.example.net/hale:45"), ["image.spare"]);
     assert_eq!(wrong(|p| p["image"]["source"] = "oci:/x".into()), ["image.source"]);
     assert_eq!(wrong(|p| p["image"]["target"] = "x y".into()), ["image.target"]);
@@ -213,7 +213,7 @@ fn applications_memo_and_image() {
     ] {
         let found = wrong(|p| {
             p["image"]["insecure"] = true.into();
-            p["image"]["source"] = format!("docker://{host}/hale-linux/hale:45").into();
+            p["image"]["source"] = format!("docker://{host}/halelinux/hale:45").into();
         });
         assert_eq!(found, problems, "{host}");
     }

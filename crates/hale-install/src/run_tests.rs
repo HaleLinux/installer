@@ -20,8 +20,8 @@ pub(super) fn plan(change: impl FnOnce(&mut Value)) -> Plan {
         "user": {"name": "deniz", "full_name": "Deniz Işık", "password": PASSWORD, "autologin": false},
         "hostname": "hale", "apps": ["org.mozilla.firefox"],
         "memo": {"mode": "key", "provider": "x", "api_key": KEY, "model": ""},
-        "image": {"source": "docker://ghcr.io/hale-linux/hale:45",
-                  "target": "ghcr.io/hale-linux/hale:45", "insecure": false}
+        "image": {"source": "docker://ghcr.io/halelinux/hale:45",
+                  "target": "ghcr.io/halelinux/hale:45", "insecure": false}
     });
     change(&mut plan);
     Plan::read(plan.to_string().as_bytes()).unwrap()
@@ -136,8 +136,8 @@ fn whole_disk_from_start_to_end() {
         format!("mount --types btrfs --options compress=zstd:1,noatime /dev/nvme0n1p4 {target}"),
         format!("mount --types ext4 /dev/nvme0n1p3 {target}/boot"),
         format!(
-            "{BOOTC} to-filesystem --source-imgref docker://ghcr.io/hale-linux/hale@{digest} \
-             --target-imgref ghcr.io/hale-linux/hale:45 --root-mount-spec UUID={} \
+            "{BOOTC} to-filesystem --source-imgref docker://ghcr.io/halelinux/hale@{digest} \
+             --target-imgref ghcr.io/halelinux/hale:45 --root-mount-spec UUID={} \
              --boot-mount-spec UUID={} --karg rootflags=compress=zstd:1,noatime --karg quiet \
              --karg splash --karg rd.locale.LANG=tr_TR.UTF-8 --generic-image --skip-finalize {target}",
             id(7),

@@ -8,14 +8,14 @@ use crate::testing::{Computer, Reply, is_bootc};
 fn newer() -> Plan {
     plan(|p| {
         p["image"]["spare"] = serde_json::json!({
-            "source": "docker://127.0.0.1:5000/hale-linux/hale:45", "insecure": true});
+            "source": "docker://127.0.0.1:5000/halelinux/hale:45", "insecure": true});
     })
 }
 
 fn sources(computer: &Computer) -> Vec<bool> {
     let commands = commands(computer);
     let bootc = commands.iter().filter(|c| is_the_installation(c));
-    bootc.map(|c| c.contains("--source-imgref docker://127.0.0.1:5000/hale-linux/hale@")).collect()
+    bootc.map(|c| c.contains("--source-imgref docker://127.0.0.1:5000/halelinux/hale@")).collect()
 }
 
 fn is_the_installation(command: &str) -> bool {
@@ -47,7 +47,7 @@ fn the_medium_steps_in_without_an_error() {
         assert!(lines.iter().all(|l| l["state"] != "failed"));
         // The installed system still looks for its updates on the internet.
         let commands = commands(&computer);
-        assert!(commands.iter().any(|c| c.contains("--target-imgref ghcr.io/hale-linux/hale:45")));
+        assert!(commands.iter().any(|c| c.contains("--target-imgref ghcr.io/halelinux/hale:45")));
     }
 }
 

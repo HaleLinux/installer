@@ -6,11 +6,11 @@ members = ["crates/hale-install", "crates/hale-installer"]
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.90"
-repository = "https://github.com/Hale-Linux/installer"
+repository = "https://github.com/HaleLinux/installer"
 publish = false
 
 [workspace.dependencies]
-hale-ui = { git = "https://github.com/Hale-Linux/ui", default-features = false }
+hale-ui = { git = "https://github.com/HaleLinux/ui", default-features = false }
 qrcodegen = "1.8"
 rqrr = { version = "0.10", default-features = false }
 rustix = { version = "1.1.7", features = ["event", "fs", "mount", "process", "stdio", "system"] }

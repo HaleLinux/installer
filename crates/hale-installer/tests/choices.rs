@@ -217,11 +217,11 @@ fn the_newer_system_is_taken_and_named() {
     s.up_to_the_summary().shows("İnternetteki daha yeni sürüm").shows("1,5\u{a0}GB iner");
     s.hold(2100.0);
     let image = s.plan()["image"].clone();
-    assert!(image["source"].as_str().unwrap().starts_with("docker://ghcr.io/hale-linux/hale@"));
+    assert!(image["source"].as_str().unwrap().starts_with("docker://ghcr.io/halelinux/hale@"));
     assert_eq!(image["insecure"], false);
     assert_eq!(
         image["spare"],
-        json!({"source": "docker://127.0.0.1:5000/hale-linux/hale:45", "insecure": true})
+        json!({"source": "docker://127.0.0.1:5000/halelinux/hale:45", "insecure": true})
     );
 }
 
@@ -230,7 +230,7 @@ fn the_newer_system_is_taken_and_named() {
 fn from_the_medium(s: &mut Scene) {
     s.hold(2100.0);
     let image = s.plan()["image"].clone();
-    assert_eq!(image["source"], "docker://127.0.0.1:5000/hale-linux/hale:45");
+    assert_eq!(image["source"], "docker://127.0.0.1:5000/halelinux/hale:45");
     assert!(image.get("spare").is_none());
 }
 

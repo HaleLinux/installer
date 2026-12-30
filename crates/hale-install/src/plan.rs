@@ -247,7 +247,7 @@ mod tests {
  "look": "auto",
  "hostname": "hale", "apps": ["org.mozilla.firefox"],
  "memo": {"mode": "key", "provider": "x", "api_key": "sk-123456", "model": ""},
- "image": {"source": "docker://ghcr.io/hale-linux/hale:45", "target": "ghcr.io/hale-linux/hale:45", "insecure": false}}"#;
+ "image": {"source": "docker://ghcr.io/halelinux/hale:45", "target": "ghcr.io/halelinux/hale:45", "insecure": false}}"#;
 
     #[test]
     fn reads_the_plan_of_the_contract() {

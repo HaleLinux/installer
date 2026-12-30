@@ -104,7 +104,7 @@ pub enum Newest {
 
 impl Default for Image {
     fn default() -> Self {
-        const PUBLISHED: &str = "ghcr.io/hale-linux/hale:45";
+        const PUBLISHED: &str = "ghcr.io/halelinux/hale:45";
         Self {
             source: format!("docker://{PUBLISHED}"),
             target: PUBLISHED.into(),
@@ -247,7 +247,7 @@ mod tests {
     #[test]
     fn the_large_medium_needs_no_internet() {
         let here = Image {
-            source: "docker://127.0.0.1:5000/hale-linux/hale:45".into(),
+            source: "docker://127.0.0.1:5000/halelinux/hale:45".into(),
             ..Image::default()
         };
         assert!(here.is_here());

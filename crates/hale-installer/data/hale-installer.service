@@ -1,6 +1,6 @@
 [Unit]
 Description=Installer of Hale
-Documentation=https://github.com/Hale-Linux/installer
+Documentation=https://github.com/HaleLinux/installer
 # Only on the installation medium, never on an installed system.
 ConditionKernelCommandLine=rd.live.image
 # It is what a login screen is elsewhere: the start screen lets go of the display right before it.

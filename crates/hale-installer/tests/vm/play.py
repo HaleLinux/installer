@@ -178,7 +178,7 @@ WHOLE = {
     "keyboard": {"layout": "tr", "variant": ""}, "disk": {"mode": "erase"}, "hostname": "hale", "apps": [],
     "user": {"name": "ada", "full_name": "Ada", "password": "elma armut", "autologin": False},
     "memo": {"mode": "later"},
-    "image": {"source": "docker://ghcr.io/hale-linux/hale:45", "target": "ghcr.io/hale-linux/hale:45"},
+    "image": {"source": "docker://ghcr.io/halelinux/hale:45", "target": "ghcr.io/halelinux/hale:45"},
 }
 
 
@@ -296,7 +296,7 @@ def auto(args):
     with Stage(args, "auto", append="hale.auto=/plan.json hale.auto.end=poweroff") as s:
         s.until("test -s /run/plan.json", "the plan arrived")
         plan = json.loads(s.read("/run/plan.json"))
-        check("auto: it got the image of the medium", plan["image"]["target"] == "ghcr.io/hale-linux/hale:45")
+        check("auto: it got the image of the medium", plan["image"]["target"] == "ghcr.io/halelinux/hale:45")
         time.sleep(3)
         s.shot("work")
         s.vm.process.wait(120)

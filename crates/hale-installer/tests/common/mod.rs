@@ -285,8 +285,8 @@ impl Play {
     /// The large medium carries the system.
     pub fn with_image(mut self) -> Self {
         self.image = Image {
-            source: "docker://127.0.0.1:5000/hale-linux/hale:45".into(),
-            target: "ghcr.io/hale-linux/hale:45".into(),
+            source: "docker://127.0.0.1:5000/halelinux/hale:45".into(),
+            target: "ghcr.io/halelinux/hale:45".into(),
             insecure: true,
             spare: None,
         };
@@ -298,7 +298,7 @@ impl Play {
         let play = self.with_image();
         *play.newest.lock().unwrap() = Newest::Newer {
             image: Image {
-                source: format!("docker://ghcr.io/hale-linux/hale@sha256:{}", "ab".repeat(32)),
+                source: format!("docker://ghcr.io/halelinux/hale@sha256:{}", "ab".repeat(32)),
                 insecure: false,
                 spare: Some(Spare { source: play.image.source.clone(), insecure: true }),
                 ..play.image.clone()

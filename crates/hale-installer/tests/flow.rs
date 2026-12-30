@@ -55,7 +55,7 @@ fn enter_leads_through_every_page() {
     assert_eq!(plan["hostname"], "hale");
     assert_eq!(plan["apps"], serde_json::json!(["org.mozilla.firefox"]));
     assert_eq!(plan["memo"]["mode"], "free");
-    assert_eq!(plan["image"]["source"], "docker://ghcr.io/hale-linux/hale:45");
+    assert_eq!(plan["image"]["source"], "docker://ghcr.io/halelinux/hale:45");
     // The engine reads every plan the pages can write.
     let read = hale_install::plan::Plan::read(plan.to_string().as_bytes());
     assert!(read.is_ok());
@@ -403,7 +403,7 @@ fn nobody_has_to_sit_there() {
     s.shows("Keep the computer on");
     assert_eq!(
         (&s.plan()["disk"]["path"], &s.plan()["image"]["target"]),
-        (&"/dev/vda".into(), &"ghcr.io/hale-linux/hale:45".into())
+        (&"/dev/vda".into(), &"ghcr.io/halelinux/hale:45".into())
     );
     s.news("system", "failed", 0.1, t("", "It broke.")).ended(Some(1)).shows("It broke.");
     // Trying again means the same plan.

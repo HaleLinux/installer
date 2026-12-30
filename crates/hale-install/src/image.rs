@@ -18,7 +18,7 @@ use crate::text::Text;
 const KEYS: [&str; 3] =
     ["/run/ostree/auth.json", "/etc/ostree/auth.json", "/usr/lib/ostree/auth.json"];
 
-/// The address of an image: `docker://ghcr.io/hale-linux/hale:45`.
+/// The address of an image: `docker://ghcr.io/halelinux/hale:45`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Reference {
     pub host: String,
@@ -399,13 +399,13 @@ mod tests {
 
     #[test]
     fn reads_addresses() {
-        let plain = Reference::parse("docker://ghcr.io/hale-linux/hale:45").unwrap();
+        let plain = Reference::parse("docker://ghcr.io/halelinux/hale:45").unwrap();
         assert_eq!(plain.host, "ghcr.io");
-        assert_eq!(plain.path, "hale-linux/hale");
+        assert_eq!(plain.path, "halelinux/hale");
         assert_eq!(plain.tag.as_deref(), Some("45"));
         assert_eq!(plain.door(false), "https://ghcr.io/v2/");
         let digest = format!("sha256:{}", "ab".repeat(32));
-        assert_eq!(plain.pinned(&digest), format!("docker://ghcr.io/hale-linux/hale@{digest}"));
+        assert_eq!(plain.pinned(&digest), format!("docker://ghcr.io/halelinux/hale@{digest}"));
         let local = Reference::parse("docker://10.0.2.2:5000/hale").unwrap();
         assert_eq!(local.host, "10.0.2.2:5000");
         assert_eq!(local.tag, None);
@@ -433,7 +433,7 @@ mod tests {
             "docker://",
             "docker://hale",
             "docker://hale/hale",
-            "ghcr.io/hale-linux/hale:45",
+            "ghcr.io/halelinux/hale:45",
             "oci:/tmp/hale",
             "docker://ghcr.io/Hale/hale",
             "docker://ghcr.io/hale:45 --privileged",
@@ -469,7 +469,7 @@ mod tests {
                 "tls: failed to verify certificate: x509: certificate has expired or is not yet valid: current time 2019-01-01T00:00:00Z is before 2026-01-01",
                 Trouble::Clock,
             ),
-            ("reading manifest 45 in ghcr.io/hale-linux/hale: manifest unknown", Trouble::Missing),
+            ("reading manifest 45 in ghcr.io/halelinux/hale: manifest unknown", Trouble::Missing),
             (
                 "Requesting bearer token: received unexpected HTTP status: 403 (Forbidden)",
                 Trouble::Refused,
@@ -487,7 +487,7 @@ mod tests {
                 Trouble::Unsigned,
             ),
             (
-                "error: Fetching manifest: failed to invoke method OpenImage: Running image docker://ghcr.io/hale-linux/hale:45 is rejected by policy.",
+                "error: Fetching manifest: failed to invoke method OpenImage: Running image docker://ghcr.io/halelinux/hale:45 is rejected by policy.",
                 Trouble::Unsigned,
             ),
             ("error: something else", Trouble::Other),

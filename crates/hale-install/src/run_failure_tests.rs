@@ -133,7 +133,7 @@ fn an_application_that_fails_is_left_for_the_first_start() {
 #[test]
 fn nothing_is_written_when_the_image_cannot_be_found() {
     for (answer, text) in [
-        ("reading manifest 45 in ghcr.io/hale-linux/hale: manifest unknown", say::image_missing()),
+        ("reading manifest 45 in ghcr.io/halelinux/hale: manifest unknown", say::image_missing()),
         ("dial tcp: lookup ghcr.io: no such host", say::no_connection()),
         ("unauthorized: authentication required", say::image_refused()),
         ("x509: certificate has expired or is not yet valid", say::clock_wrong()),
@@ -177,7 +177,7 @@ fn a_system_without_the_right_signature_never_costs_the_disk() {
 #[test]
 fn the_question_for_the_signature_goes_to_the_same_door_as_the_download() {
     let mut plan = erase();
-    plan.image.source = "docker://127.0.0.1:5000/hale-linux/hale:45".into();
+    plan.image.source = "docker://127.0.0.1:5000/halelinux/hale:45".into();
     plan.image.insecure = true;
     let mut computer = Computer::new();
     computer.place.put("/etc/ostree/auth.json", "{}");
@@ -191,7 +191,7 @@ fn the_question_for_the_signature_goes_to_the_same_door_as_the_download() {
     assert_eq!(go(&mut computer, &plan).0, End::Done);
     let settings = "CONTAINERS_REGISTRIES_CONF=/run/hale/install/registries.conf";
     let question = told.try_recv().unwrap();
-    let image = "docker://127.0.0.1:5000/hale-linux/hale@sha256:";
+    let image = "docker://127.0.0.1:5000/halelinux/hale@sha256:";
     assert!(question.starts_with(&format!(
         "{settings} REGISTRY_AUTH_FILE=/etc/ostree/auth.json ostree container info ostree-unverified-image:{image}"
     )));
@@ -415,7 +415,7 @@ fn a_lost_connection_is_waited_for() {
 #[test]
 fn a_medium_with_the_system_needs_no_network() {
     let mut plan = erase();
-    plan.image.source = "docker://127.0.0.1:5000/hale-linux/hale:45".into();
+    plan.image.source = "docker://127.0.0.1:5000/halelinux/hale:45".into();
     plan.image.insecure = true;
     plan.apps.push("org.kde.krita".into());
     for (route, waits) in [(false, 0), (true, crate::apps::PATIENCE as usize)] {

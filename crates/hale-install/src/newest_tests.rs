@@ -6,8 +6,8 @@ const OTHER: &str = r#"{"schemaVersion":2,"config":{"digest":"sha256:0a","size":
 
 fn medium() -> Image {
     Image {
-        source: "docker://127.0.0.1:5000/hale-linux/hale:45".into(),
-        target: "ghcr.io/hale-linux/hale:45".into(),
+        source: "docker://127.0.0.1:5000/halelinux/hale:45".into(),
+        target: "ghcr.io/halelinux/hale:45".into(),
         insecure: true,
         spare: None,
     }
@@ -51,7 +51,7 @@ fn a_newer_system_is_taken_and_the_medium_stays_its_spare() {
     assert_eq!((answer.state, answer.bytes), (State::Newer, 2_400_000_000));
     let digest = image::digest_of(MANIFEST);
     // Exactly the version that was looked at, with an encrypted connection.
-    assert_eq!(answer.image.source, format!("docker://ghcr.io/hale-linux/hale@{digest}"));
+    assert_eq!(answer.image.source, format!("docker://ghcr.io/halelinux/hale@{digest}"));
     assert_eq!((answer.image.target.as_str(), answer.image.insecure), (&*medium().target, false));
     assert_eq!(answer.image.spare(), Some(medium()));
     assert!(
@@ -97,7 +97,7 @@ fn only_the_large_medium_asks() {
     let seen = fake.seen.clone();
     let place = with_key();
     let (mut e, ..) = engine(&place, &mut fake, Cancel::default());
-    let small = Image { source: "docker://ghcr.io/hale-linux/hale:45".into(), ..medium() };
+    let small = Image { source: "docker://ghcr.io/halelinux/hale:45".into(), ..medium() };
     assert_eq!(look(&mut e, &small).state, State::Unknown);
     drop(e);
     assert!(seen.borrow().is_empty());
