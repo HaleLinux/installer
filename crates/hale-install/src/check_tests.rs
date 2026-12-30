@@ -358,3 +358,14 @@ fn a_picture_and_a_look() {
         assert_eq!(wrong(|p| p["look"] = bad.into()), ["look"], "{bad}");
     }
 }
+
+#[test]
+fn a_desktop_that_hale_has() {
+    for good in ["", "tan", "ada", "pano"] {
+        assert_eq!(wrong(|p| p["style"] = good.into()), [""; 0], "{good}");
+    }
+    // `line` is for whoever had Hale before; nobody gets it from a medium.
+    for bad in ["line", "Tan", "mac", " "] {
+        assert_eq!(wrong(|p| p["style"] = bad.into()), ["style"], "{bad}");
+    }
+}

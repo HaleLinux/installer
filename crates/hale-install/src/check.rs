@@ -77,6 +77,9 @@ pub fn choices(plan: &Plan, live: &Files) -> Vec<Problem> {
     if !["", "auto", "night", "day"].contains(&plan.look.as_str()) {
         problem("look", say::look());
     }
+    if !["", "tan", "ada", "pano"].contains(&plan.style.as_str()) {
+        problem("style", say::style());
+    }
     if !is_hostname(&plan.hostname) {
         problem("hostname", say::hostname());
     }

@@ -73,6 +73,7 @@ sentences! {
     password_control: "Parolada satır sonu ya da görünmeyen karakter olamaz.", "The password cannot have line ends or invisible characters.";
     picture: "Seçilen profil resmi tanınmıyor.", "The chosen profile picture is not known.";
     look: "Seçilen görünüm tanınmıyor.", "The chosen look is not known.";
+    style: "Seçilen masaüstü tanınmıyor.", "The chosen desktop is not known.";
     hostname: "Bilgisayarın adı bir harf ya da rakamla başlar ve biter, yalnız a-z, 0-9 ve - içerir, en çok 63 karakterdir.", "The name of the computer starts and ends with a letter or digit, only has a-z, 0-9 and -, and is at most 63 characters long.";
     memo_mode: "Memo’nun nasıl çalışacağı seçilmedi.", "How Memo should work is not chosen.";
     memo_provider: "Anahtarın hangi hizmete ait olduğu seçilmedi.", "The service that the key belongs to is not chosen.";

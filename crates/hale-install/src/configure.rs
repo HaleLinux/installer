@@ -32,6 +32,9 @@ struct FirstBoot<'a> {
     user: User<'a>,
     #[serde(skip_serializing_if = "str::is_empty")]
     look: &'a str,
+    /// Hale 0.2 does not know this one and passes over it.
+    #[serde(skip_serializing_if = "str::is_empty")]
+    style: &'a str,
     hostname: &'a str,
     apps: &'a [String],
     memo: Memo<'a>,
@@ -132,6 +135,7 @@ pub fn write_firstboot(
             picture: &plan.user.picture,
         },
         look: &plan.look,
+        style: &plan.style,
         hostname: &plan.hostname,
         apps,
         memo: Memo {

@@ -108,6 +108,8 @@ pub struct Plan {
     pub user: User,
     /// `auto`, `night` or `day`; empty is `night`.
     pub look: String,
+    /// The desktop: `tan`, `ada` or `pano`. Empty, as from an older medium, is `tan`.
+    pub style: String,
     pub hostname: String,
     pub apps: Vec<String>,
     pub memo: Memo,
@@ -244,7 +246,7 @@ mod tests {
  "keyboard": {"layout": "tr", "variant": ""},
  "disk": {"mode": "erase", "path": "/dev/vda", "mark": "5f0c", "start": 0, "size": 0, "encrypt": true, "passphrase": "elma-armut"},
  "user": {"name": "deniz", "full_name": "Deniz Kaya", "password": "gizli-kelime", "autologin": false, "picture": "kuzey-isigi"},
- "look": "auto",
+ "look": "auto", "style": "ada",
  "hostname": "hale", "apps": ["org.mozilla.firefox"],
  "memo": {"mode": "key", "provider": "x", "api_key": "sk-123456", "model": ""},
  "image": {"source": "docker://ghcr.io/halelinux/hale:45", "target": "ghcr.io/halelinux/hale:45", "insecure": false}}"#;
@@ -256,6 +258,7 @@ mod tests {
         assert_eq!(plan.disk.mark, "5f0c");
         assert_eq!(plan.user.password.reveal(), "gizli-kelime");
         assert_eq!((&*plan.user.picture, &*plan.look), ("kuzey-isigi", "auto"));
+        assert_eq!(plan.style, "ada");
         assert_eq!(plan.apps, ["org.mozilla.firefox"]);
         assert_eq!(plan.secrets().len(), 3);
     }
