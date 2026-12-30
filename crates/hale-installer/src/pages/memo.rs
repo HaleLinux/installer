@@ -229,7 +229,7 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
                 "The assistant of this system. You say what you want, it does it. Choose how it thinks.",
             ),
         ),
-        row![list.width(FILL), column(told).gap(12.0).width(env.pick(376.0, 500.0))]
+        row![list.width(FILL), column(told).gap(12.0).width(env.pick(336.0, 500.0))]
             .gap(env.pick(28.0, 56.0))
             .items(Align::Start)
             .width(FILL),
