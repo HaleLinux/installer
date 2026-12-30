@@ -212,8 +212,7 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
     };
     let later = || t("Sonra giriş yap", "Sign in later");
     let mut beside: Option<Node<All>> = None;
-    let again =
-        |words: Words| Some(link(words, All::Sign(Msg::Again)).id("again").size(16.0).into());
+    let again = |words: Words| Some(link(words, All::Sign(Msg::Again)).id("again").framed().into());
     let quiet_text = |words: Words| text(words).size(16.0).ink(Ink::Text2);
     let mut go = action(later(), All::Next);
     let content = match &app.sign.stage {
@@ -223,7 +222,7 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
         Stage::Checking => waiting(t("Giriş denetleniyor", "Checking the sign-in")),
         Stage::Open(door, code) => {
             if door.paste {
-                beside = Some(link(later(), All::Next).id("later").size(16.0).into());
+                beside = Some(link(later(), All::Next).id("later").framed().into());
                 go = action(t("Gönder", "Send"), All::Sign(Msg::Send));
             }
             open(&app.sign, env, door, code.as_ref())
@@ -265,7 +264,7 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
         foot = foot.link(node);
     }
     let body = if under.is_empty() { content } else { col![lead(env, under), content] };
-    on_sheet(app, env, foot, title, false, body.gap(env.pick(24.0, 36.0)).width(FILL))
+    on_sheet(app, env, foot, title, body.gap(env.pick(24.0, 36.0)).width(FILL))
 }
 
 fn waiting(words: Words) -> Node<All> {
@@ -323,7 +322,7 @@ fn open(state: &State, env: &Env, door: &Door, code: Option<&Square>) -> Node<Al
         both.push(picture(&code.picture((side * env.scale) as u32)));
     }
     both.push(column(parts).gap(8.0).width(FILL));
-    row(both).gap(env.pick(40.0, 72.0)).items(Align::Start).width(FILL)
+    row(both).gap(env.pick(32.0, 56.0)).items(Align::Start).width(FILL)
 }
 
 #[cfg(test)]

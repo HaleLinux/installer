@@ -2,7 +2,7 @@
 
 use hale_ui::prelude::*;
 
-use super::stage::{Foot, on_sheet};
+use super::stage::{Foot, lead, on_sheet};
 use crate::app::{Installer, Msg as All};
 use crate::machine::{Disk, Kind, Machine};
 use crate::words::{list, size};
@@ -88,7 +88,7 @@ const ROW: f32 = 68.0;
 #[must_use]
 pub fn view(app: &Installer, env: &Env) -> Node<All> {
     let title = t("Hale nereye kurulsun?", "Where should Hale go?");
-    let again = || link(t("Yeniden bak", "Look again"), All::Look).id("again").size(16.0);
+    let again = || link(t("Yeniden bak", "Look again"), All::Look).id("again").framed();
     let Some(disk) = app.chosen_disk() else {
         let body = note(
             Tone::Care,
@@ -99,23 +99,44 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
             ),
         );
         let main = action(t("Devam", "Continue"), All::Next).enabled(false);
-        return on_sheet(app, env, Foot::new(app, main).link(again()), title, false, body);
+        return on_sheet(app, env, Foot::new(app, main).link(again()), title, body);
     };
     let rows: Vec<_> = app.machine().map(rows).unwrap_or_default();
     let count = rows.len() as f32;
     let picker =
         choice("disks", rows, Some(app.disk.at), |row| All::Disk(Msg::Pick(row))).autofocus();
+    let reasons = app.machine().map(reasons).unwrap_or_default();
     // The list never pushes the consequences off the page.
-    let most = env.pick(3.0, 5.0) + if disk.usable && disk.space().is_some() { 0.0 } else { 1.0 };
+    let calm = reasons.is_empty() && !(disk.usable && disk.space().is_some());
+    let most = env.pick(3.0, 5.0) + if calm { 1.0 } else { 0.0 };
     let picker = if count > most { picker.height(ROW * most) } else { picker };
-    let mut body = vec![picker];
+    let under = t(
+        "Kurulum başlayana kadar hiçbir diske bir şey yazılmaz.",
+        "Nothing is written to any disk until the installation starts.",
+    );
+    let mut body = vec![lead(env, under), picker];
+    body.extend(reasons.into_iter().map(|why| text(why).size(14.0).ink(Ink::Text2).into()));
     if disk.usable {
         body.push(bar(disk));
         body.push(consequences(app, disk, app.disk.mode(Some(disk))));
     }
     let main = action(t("Devam", "Continue"), All::Next).enabled(disk.usable);
     let foot = Foot::new(app, main).link(again());
-    on_sheet(app, env, foot, title, false, column(body).gap(env.pick(16.0, 28.0)))
+    on_sheet(app, env, foot, title, column(body).gap(env.pick(14.0, 26.0)))
+}
+
+/// A reason that is longer than this has no room in the row of the disk.
+const SHORT: usize = 60;
+
+/// What is said below the list, each reason once: it tells what can be done, so it is never cut.
+fn reasons(machine: &Machine) -> Vec<Words> {
+    let mut all: Vec<Words> = Vec::new();
+    for why in machine.disks.iter().filter_map(|d| d.why_not.as_ref()) {
+        if why.en.chars().count() > SHORT && !all.iter().any(|w| w.en == why.en) {
+            all.push(why.clone());
+        }
+    }
+    all
 }
 
 fn rows(machine: &Machine) -> Vec<hale_ui::Item> {
@@ -124,6 +145,9 @@ fn rows(machine: &Machine) -> Vec<hale_ui::Item> {
 
 fn row_of(disk: &Disk, name: Words) -> hale_ui::Item {
     let detail = match (&disk.why_not, disk.contents()) {
+        (Some(why), _) if why.en.chars().count() > SHORT => {
+            t("Kullanılamıyor, nedeni aşağıda", "Cannot be used, the reason is below")
+        }
         (Some(why), _) => why.clone(),
         (None, there) if there.is_empty() => t("Üzerinde bir şey görünmüyor", "It looks empty"),
         (None, there) => t(format!("Üzerinde: {}", there.tr), format!("On it: {}", there.en)),

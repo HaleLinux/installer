@@ -95,17 +95,17 @@ fn rows(app: &Installer) -> Vec<Row> {
             format!("The computer is called {}, {}", person.computer, login.en),
         ),
     ));
-    let look = app.look.words();
+    let (desktop, look) = (app.desktop.title(), app.look.words());
     let look = if app.portrait.is_needed() {
         let picture = app.portrait.words();
         t(
-            format!("{}, resmin {}", look.tr, picture.tr),
-            format!("{}, your picture is {}", look.en, picture.en),
+            format!("{desktop}, {}, resmin {}", look.tr, picture.tr),
+            format!("{desktop}, {}, your picture is {}", look.en, picture.en),
         )
     } else {
-        look
+        t(format!("{desktop}, {}", look.tr), format!("{desktop}, {}", look.en))
     };
-    rows.push(row(Page::Appearance, t("Görünüm", "Appearance"), look, Words::default()));
+    rows.push(row(Page::Desktop, t("Masaüstü", "Desktop"), look, Words::default()));
     let names = app.apps.names();
     let apps = match names.len() {
         0 => t("Hiçbiri", "None"),
@@ -191,7 +191,7 @@ fn system(app: &Installer) -> Row {
 
 #[must_use]
 pub fn view(app: &Installer, env: &Env) -> Node<Msg> {
-    let label = env.pick(130.0, 190.0);
+    let label = env.pick(112.0, 160.0);
     let mut lines: Vec<Node<Msg>> = Vec::new();
     for (n, r) in rows(app).into_iter().enumerate() {
         if n > 0 {
@@ -212,7 +212,7 @@ pub fn view(app: &Installer, env: &Env) -> Node<Msg> {
             .gap(20.0)
             .items(Align::Baseline)
             .width(FILL)
-            .pad_xy(0.0, env.pick(9.0, 14.0)),
+            .pad_xy(0.0, env.pick(7.0, 13.0)),
         );
     }
     let head = t("Kurmaya hazır", "Ready to install");
@@ -228,14 +228,14 @@ pub fn view(app: &Installer, env: &Env) -> Node<Msg> {
     if held > 0.0 {
         foot = foot.word(t("Halka kapanınca başlar", "It starts when the ring closes"));
     }
-    on_sheet(app, env, foot, head, false, body)
+    on_sheet(app, env, foot, head, body)
 }
 
 fn id_of(page: Page) -> &'static str {
     match page {
         Page::Disk => "change-disk",
         Page::Place => "change-place",
-        Page::Appearance => "change-look",
+        Page::Desktop => "change-look",
         Page::Person => "change-person",
         Page::Apps => "change-apps",
         _ => "change-memo",

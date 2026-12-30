@@ -216,7 +216,7 @@ def keys(args):
     with Stage(args, "keys") as s:
         s.running()
         s.page("place")
-        for page in ("appearance", "network"):
+        for page in ("desktop", "network"):
             s.keys("ret")
             s.page(page)
         s.keys("ret")
@@ -269,7 +269,7 @@ def again(args):
         s.running()
         s.page("place")
         # A laptop is asked about encryption; the disks of these scenes are not empty.
-        for page in ("appearance", "disk", "lock", "person"):
+        for page in ("desktop", "disk", "lock", "person"):
             s.keys("ret")
             s.page(page)
         fill_in_the_person(s)
@@ -361,7 +361,7 @@ def disks(args):
         s.running()
         s.page("place")
         s.keys("ret")
-        s.page("appearance")
+        s.page("desktop")
         s.keys("ret")
         # The real engine sees that this machine has no network; only the pretended NetworkManager has one.
         s.page("network")
@@ -381,7 +381,7 @@ def medium(args):
         s.until("nmcli -t -f STATE general | grep -q ^connected", "NetworkManager is connected", 120)
         the_right_disk(s)
         # This machine has no battery, so nobody asks about encryption.
-        for page in ("appearance", "disk", "person"):
+        for page in ("desktop", "disk", "person"):
             s.keys("ret")
             s.page(page)
         fill_in_the_person(s)

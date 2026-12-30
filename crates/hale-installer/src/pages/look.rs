@@ -2,7 +2,7 @@
 
 use hale_ui::prelude::*;
 
-use super::stage::{Foot, back, open, title};
+use super::stage::{Foot, back, lead, on_sheet};
 use crate::app::{Installer, Msg, Seen};
 
 #[must_use]
@@ -33,15 +33,14 @@ pub fn view(app: &Installer, env: &Env) -> Node<Msg> {
             ),
         )
     };
-    let mut parts = Vec::new();
+    let mut parts = vec![lead(env, under)];
     if !failed {
-        parts.push(Node::from(ring(RingState::Working).size(44.0)).align(Align::Center));
+        parts.push(ring(RingState::Working).size(56.0).into());
     }
-    parts.push(title(env, asked, under));
     let mut foot = if failed { Foot::plain(RingState::Failed) } else { Foot::beside(app) };
     foot = foot.left(back());
     if failed {
         foot = foot.right(action(t("Yeniden dene", "Try again"), Msg::Look));
     }
-    open(app, env, foot, column(parts).gap(28.0))
+    on_sheet(app, env, foot, asked, column(parts).gap(env.pick(28.0, 40.0)))
 }

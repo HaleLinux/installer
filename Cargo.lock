@@ -288,12 +288,13 @@ dependencies = [
  "serde",
  "serde_json",
  "zeroize",
+ "zune-jpeg",
 ]
 
 [[package]]
 name = "hale-ui"
 version = "0.1.0"
-source = "git+https://github.com/HaleLinux/ui#6aea25dcdca843af564e18ad8ca7353343c9b73e"
+source = "git+https://github.com/HaleLinux/ui?branch=themes#9fe0d34fadaa7393dfb99a37bae5a436ae975417"
 dependencies = [
  "drm",
  "input",

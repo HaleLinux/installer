@@ -3,6 +3,7 @@
 use hale_install::apps::{App as Entry, Catalogue};
 use hale_install::layout::{OVERHEAD, SYSTEM_SPACE};
 use hale_ui::prelude::*;
+use hale_ui::{Color, Corner, icon, pressable};
 
 use super::disk::Mode;
 use super::stage::{lead, on_sheet};
@@ -37,6 +38,13 @@ impl State {
         }
     }
 
+    /// The group so many further on or back; after the last one comes the first.
+    pub fn turn(&mut self, steps: isize, cx: &mut Cx<All>) {
+        let count = self.list.groups.len().max(1) as isize;
+        let next = (self.group as isize + steps).rem_euclid(count) as usize;
+        self.update(&Msg::Group(next), cx);
+    }
+
     /// The applications of a group with their number in the catalogue.
     fn group(&self, group: usize) -> impl Iterator<Item = (usize, &'static Entry)> + use<> {
         let id = self.list.groups.get(group).map(|g| g.id.as_str());
@@ -68,8 +76,10 @@ impl State {
         self.refused = false;
         match *msg {
             Msg::Group(row) => {
-                self.group = row;
+                self.group = row.min(self.list.groups.len().saturating_sub(1));
                 cx.to_top("apps");
+                // The arrows and Space mean the applications again.
+                cx.focus("apps");
             }
             Msg::Toggle(row) => {
                 if let Some((at, _)) = self.group(self.group).nth(row) {
@@ -104,17 +114,6 @@ pub fn refuse(app: &mut Installer) -> Option<&'static str> {
 #[must_use]
 pub fn view(app: &Installer, env: &Env) -> Node<All> {
     let state = &app.apps;
-    let groups: Vec<_> = state
-        .list
-        .groups
-        .iter()
-        .enumerate()
-        .map(|(n, group)| {
-            let on = state.group(n).filter(|(at, _)| state.chosen[*at]).count();
-            let row = item(t(group.name.tr.clone(), group.name.en.clone()));
-            if on > 0 { row.right(on.to_string()) } else { row }
-        })
-        .collect();
     let rows: Vec<_> = state
         .group(state.group)
         .map(|(_, a)| {
@@ -128,18 +127,84 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
         "İşaretlediklerin kurulumla birlikte gelir. Hepsini sonradan da kurabilir ya da kaldırabilirsin.",
         "What you tick is installed along with Hale. You can add or remove anything later.",
     );
-    let lists = row![
-        choice("groups", groups, Some(state.group), |row| All::Apps(Msg::Group(row)))
-            .width(if env.width < 1200.0 { 214.0 } else { env.pick(270.0, 340.0) })
-            .autofocus(),
-        choices("apps", rows, on, |row| All::Apps(Msg::Toggle(row))).height(FILL).width(FILL),
-    ]
-    .gap(if env.width < 1200.0 { 20.0 } else { env.pick(28.0, 56.0) })
-    .items(Align::Start)
-    .fill();
-    let body = col![lead(env, under), lists, total(app)].gap(env.pick(16.0, 24.0)).fill();
+    let list = choices("apps", rows, on, |row| All::Apps(Msg::Toggle(row))).autofocus();
+    let body =
+        col![lead(env, under), groups(state, env), list.height(FILL).width(FILL), total(app)]
+            .gap(env.pick(16.0, 24.0))
+            .fill();
     let head = t("Hangi uygulamalar gelsin?", "Which applications do you want?");
-    on_sheet(app, env, super::next(app), head, true, body)
+    let keys = row![key_cap("←"), key_cap("→")].gap(6.0);
+    on_sheet(app, env, super::next(app).link(keys), head, body)
+}
+
+/// Tiles beside each other.
+const BESIDE: usize = 4;
+
+/// What the applications are for, as tiles above the list: so their descriptions have all its width.
+fn groups(state: &State, env: &Env) -> Node<All> {
+    let gap = env.pick(8.0, 12.0);
+    let tiles = state.list.groups.iter().enumerate().map(|(n, group)| {
+        let on = state.group(n).filter(|(at, _)| state.chosen[*at]).count();
+        let name = t(group.name.tr.clone(), group.name.en.clone());
+        let id = format!("group-{}", group.id);
+        let (sign, open) = (sign(&group.id), state.group == n);
+        pressable(id.as_str(), Some(All::Apps(Msg::Group(n))), move |touched| {
+            tile(touched.env, (sign, name, on), open, touched.hovered, touched.focused)
+        })
+        .width(FILL)
+    });
+    let mut tiles: Vec<Node<All>> = tiles.collect();
+    let mut lines = Vec::new();
+    while !tiles.is_empty() {
+        let rest = tiles.split_off(tiles.len().min(BESIDE));
+        lines.push(row(std::mem::replace(&mut tiles, rest)).gap(gap).width(FILL));
+    }
+    column(lines).gap(gap).width(FILL)
+}
+
+fn tile(
+    env: &Env,
+    (sign, name, on): (Icon, Words, usize),
+    open: bool,
+    hovered: bool,
+    focused: bool,
+) -> Node<All> {
+    let ink = if open { Ink::OnAction } else { Ink::Text };
+    let name = text(name).size(env.pick(14.0, 16.0)).lines(1).ink(ink);
+    let name = if open { name.strong() } else { name.medium() };
+    let quiet = if open { ink } else { Ink::Accent };
+    let mut parts = vec![icon(sign, 20.0, 1.7, quiet), Node::from(name).width(FILL)];
+    if on > 0 {
+        parts.push(text(on.to_string()).size(14.0).strong().ink(quiet).into());
+    }
+    let back = match (open, hovered) {
+        (true, _) => Ink::Action,
+        (_, true) => Ink::Hover,
+        _ => env.tint(),
+    };
+    let edge = if focused { Ink::Accent } else { Ink::Raw(Color::CLEAR) };
+    row(parts)
+        .gap(10.0)
+        .items(Align::Center)
+        .width(FILL)
+        .height(env.pick(44.0, 54.0))
+        .pad_xy(env.pick(12.0, 14.0), 0.0)
+        .back(back)
+        .edge(edge, [2.0; 4])
+        .radius(env.corner(Corner::Row))
+}
+
+fn sign(group: &str) -> Icon {
+    match group {
+        "web" => Icon::World,
+        "office" => Icon::Document,
+        "picture" => Icon::Palette,
+        "media" => Icon::Music,
+        "chat" => Icon::Chat,
+        "development" => Icon::Terminal,
+        "tools" => Icon::Settings,
+        _ => Icon::Grid,
+    }
 }
 
 /// The sum below the lists.

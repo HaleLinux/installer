@@ -23,7 +23,7 @@ fn page(scene: &Scene) -> Page {
 fn enter_leads_through_every_page() {
     let mut s = Scene::small(new_computer());
     s.shows("Hangi dili konuşuyorsun?");
-    s.enter().shows("Nasıl görünsün?");
+    s.enter().shows("Masaüstün nasıl olsun?");
     // One empty disk inside: nothing to ask. The last page names it.
     s.enter().shows("Disk şifrelensin mi?");
     s.enter().shows("Seni tanıyalım");
@@ -51,7 +51,7 @@ fn enter_leads_through_every_page() {
     assert_eq!(plan["user"]["password"], "mavi kapı");
     assert_eq!(plan["user"]["autologin"], false);
     assert_eq!(plan["user"]["picture"], "resim-0");
-    assert_eq!(plan["look"], "night");
+    assert_eq!((&plan["look"], &plan["style"]), (&"night".into(), &"tan".into()));
     assert_eq!(plan["hostname"], "hale");
     assert_eq!(plan["apps"], serde_json::json!(["org.mozilla.firefox"]));
     assert_eq!(plan["memo"]["mode"], "free");
@@ -279,8 +279,10 @@ fn the_person_is_asked_until_it_fits() {
 fn applications_are_counted_together() {
     let mut s = Scene::small(new_computer());
     s.to(Page::Apps).shows("1 uygulama");
-    s.press(Code::Right).press(Code::Down).press(Code::Space).shows("2 uygulama");
-    s.press(Code::Left).press(Code::Down).press(Code::Right).press(Code::Space).shows("3 uygulama");
+    s.press(Code::Down).press(Code::Space).shows("2 uygulama");
+    // Left and right lead to another kind of applications, a tile does the same.
+    s.press(Code::Right).shows("LibreOffice").press(Code::Space).shows("3 uygulama");
+    s.press(Code::Left).shows("Firefox").click("group-tools").hides("Firefox");
     s.enter().enter().hold(2100.0);
     assert_eq!(s.plan()["apps"].as_array().unwrap().len(), 3);
 }
@@ -391,7 +393,7 @@ fn a_computer_that_cannot_be_read() {
     let mut s = Scene::small(play);
     s.enter().shows("Bilgisayara bakılamadı");
     *s.world.machine.lock().unwrap() = Ok(laptop(vec![empty_disk()]));
-    s.enter().shows("Nasıl görünsün?");
+    s.enter().shows("Masaüstün nasıl olsun?");
 }
 
 #[test]

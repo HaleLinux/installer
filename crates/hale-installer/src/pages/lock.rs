@@ -118,7 +118,7 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
         ));
     }
     let head = t("Disk şifrelensin mi?", "Should the disk be encrypted?");
-    on_sheet(app, env, super::next(app), head, false, column(body).gap(env.pick(18.0, 28.0)))
+    on_sheet(app, env, super::next(app), head, column(body).gap(env.pick(18.0, 28.0)))
 }
 
 fn fields(app: &Installer, env: &Env) -> Node<All> {
@@ -151,7 +151,7 @@ fn fields(app: &Installer, env: &Env) -> Node<All> {
     .on_submit(All::Next)
     .limit(128);
     row![Node::from(first).width(FILL), Node::from(again).width(FILL)]
-        .gap(env.pick(40.0, 72.0))
+        .gap(env.pick(28.0, 56.0))
         .items(Align::Start)
         .width(FILL)
         .max_width(1200.0)

@@ -1,5 +1,5 @@
 //! A picture for the person, as the login screen shows it later: inside a ring. The pictures that come
-//! with Hale circle around the chosen one.
+//! with Hale stand beside the chosen one.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -8,12 +8,12 @@ use hale_ui::prelude::*;
 use hale_ui::tokens::MOTION_NORMAL;
 use hale_ui::{Id, Picture, picture, pressable};
 
-use super::stage::{Foot, Ground, title, whole};
+use super::stage::{Foot, Ground, lead, on_sheet};
 use crate::app::{Installer, Msg as All};
 use crate::world::Avatar;
 
-/// More than this would not fit around the ring.
-const MOST: usize = 24;
+/// More than this would not fit on the sheet.
+const MOST: usize = 30;
 
 #[derive(Default)]
 pub struct State {
@@ -50,7 +50,7 @@ impl State {
         self.at = at.min(self.all.len().saturating_sub(1));
     }
 
-    /// One further on or back, around the circle.
+    /// One further on or back; after the last one comes the first.
     pub fn turn(&mut self, steps: isize) {
         let count = self.all.len().max(1) as isize;
         self.at = (self.at as isize + steps).rem_euclid(count) as usize;
@@ -80,46 +80,50 @@ impl State {
 
 #[must_use]
 pub fn view(app: &Installer, env: &Env) -> Node<All> {
+    /// Pictures side by side.
+    const SIDE: usize = 6;
     let state = &app.portrait;
-    let ground = Ground::of(env);
-    let side = 2.0 * ground.radius;
-    let small = env.pick(56.0, 84.0);
-    let orbit = ground.radius - small / 2.0 - env.pick(26.0, 38.0);
-    let count = state.all.len();
-    let mut layers: Vec<Node<All>> = Vec::new();
-    for at in 0..count {
-        // The first one stands at the top, the others follow the clock.
-        let angle = std::f32::consts::TAU * (at as f32 / count as f32 - 0.25);
-        let (x, y) = (ground.radius + orbit * angle.cos(), ground.radius + orbit * angle.sin());
-        let node = one(state, at, small, env);
-        layers.push(stack([node]).pad_each(x - small / 2.0, y - small / 2.0, 0.0, 0.0));
-    }
     let name = app.person.full_name.trim().to_owned();
-    let middle = col![
-        title(env, t("Bir resim seç", "Choose a picture"), Words::default()),
-        state.in_a_ring(env.pick(168.0, 260.0), env).unwrap_or_else(space),
-        col![
-            text(name).size(18.0).medium().lines(1),
-            text(state.words()).size(env.pick(14.0, 16.0)).ink(Ink::Text2),
-        ]
-        .gap(4.0)
-        .items(Align::Center),
+    let large = env.pick(208.0, 300.0);
+    let chosen = col![
+        state.in_a_ring(large, env).unwrap_or_else(space),
+        text(name).size(18.0).strong().center().lines(1).width(FILL),
+        text(state.words()).size(15.0).ink(Ink::Text2),
     ]
-    .gap(env.pick(18.0, 30.0))
+    .gap(6.0)
     .items(Align::Center)
-    .width(env.pick(330.0, 520.0));
-    layers.push(middle.at(Align::Center, Align::Center));
-    let body = stack(layers).width(side).height(side);
-    // The circle needs the whole ring, not only the part where text fits.
-    let body = stack([body.at(Align::Center, Align::Center)]).width(FILL).height(side);
+    .width(large);
+    let gap = env.pick(10.0, 14.0);
+    let between = env.pick(36.0, 64.0);
+    let room = Ground::of(env).content(env) - large - between;
+    let small = ((room - gap * (SIDE - 1) as f32) / SIDE as f32).floor().min(env.pick(72.0, 96.0));
+    let count = state.all.len();
+    let rows = (0..count).step_by(SIDE).map(|first| {
+        let one = |at| one(state, at, small, env);
+        row((first..count.min(first + SIDE)).map(one)).gap(gap)
+    });
+    let body = col![
+        lead(
+            env,
+            t(
+                "Giriş ekranında adının yanında durur.",
+                "It stands beside your name on the login screen."
+            ),
+        ),
+        row![chosen, column(rows).gap(gap).width(FILL)]
+            .gap(between)
+            .items(Align::Start)
+            .width(FILL),
+    ]
+    .gap(env.pick(24.0, 40.0));
     let keys = row![key_cap("←"), key_cap("→")].gap(6.0);
     let foot = Foot::new(app, action(t("Devam", "Continue"), All::Next)).link(keys);
-    whole(app, env, foot, body)
+    on_sheet(app, env, foot, t("Bir resim seç", "Choose a picture"), body)
 }
 
 fn one(state: &State, at: usize, size: f32, env: &Env) -> Node<All> {
     let chosen = state.at == at;
-    // The chosen one is in the middle now; its place keeps a mark.
+    // The chosen one is the large one now; its place keeps a mark.
     let there = env.ease(
         Id::new(&format!("face {at}")),
         if chosen { 0.35 } else { 1.0 },

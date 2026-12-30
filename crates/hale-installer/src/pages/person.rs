@@ -2,7 +2,7 @@
 
 use hale_ui::prelude::*;
 
-use super::stage::{on_sheet, open, title};
+use super::stage::{lead, on_sheet};
 use crate::app::{Installer, Msg as All};
 use crate::people::{account, computer, strength};
 use crate::plan;
@@ -187,35 +187,33 @@ fn onward(app: &mut Installer, field: &'static str, cx: &mut Cx<All>) {
 pub fn view(app: &Installer, env: &Env) -> Node<All> {
     let state = &app.person;
     let head = t("Seni tanıyalım", "Who are you?");
+    let greets =
+        t("Giriş ekranında seni bu adla karşılar.", "The login screen greets you by this name.");
     if state.more {
         let gap = env.pick(16.0, 26.0);
-        let body =
-            row![column(who(app)).gap(gap).width(FILL), column(rest(app)).gap(gap).width(FILL),]
-                .gap(env.pick(48.0, 80.0))
+        let both =
+            row![column(who(app)).gap(gap).width(FILL), column(rest(app)).gap(gap).width(FILL)]
+                .gap(env.pick(36.0, 64.0))
                 .items(Align::Start)
                 .width(FILL);
-        return on_sheet(app, env, super::next(app), head, false, body);
+        let body = col![lead(env, greets), both].gap(env.pick(18.0, 28.0));
+        return on_sheet(app, env, super::next(app), head, body);
     }
-    let mut parts = vec![title(
-        env,
-        head,
-        t("Giriş ekranında seni bu adla karşılar.", "The login screen greets you by this name."),
-    )];
-    parts.extend(who(app));
+    let mut parts = vec![lead(env, greets)];
+    parts.extend(who(app).into_iter().map(|field| field.max_width(env.pick(480.0, 560.0))));
     let more = t(
         format!("Kullanıcı adı {}, bilgisayar {}", shown(&state.account), state.computer),
         format!("User name {}, computer {}", shown(&state.account), state.computer),
     );
     parts.push(
         row![
-            text(more).size(14.0).ink(Ink::Text2).lines(1),
-            link(t("Değiştir", "Change"), All::Person(Msg::More)).id("more").size(14.0),
+            text(more).size(15.0).ink(Ink::Text2).lines(1),
+            link(t("Değiştir", "Change"), All::Person(Msg::More)).id("more").size(15.0),
         ]
         .gap(12.0)
-        .items(Align::Baseline)
-        .align(Align::Center),
+        .items(Align::Baseline),
     );
-    open(app, env, super::next(app), column(parts).gap(env.pick(16.0, 28.0)))
+    on_sheet(app, env, super::next(app), head, column(parts).gap(env.pick(18.0, 28.0)))
 }
 
 fn shown(account: &str) -> &str {

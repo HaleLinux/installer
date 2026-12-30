@@ -3,7 +3,7 @@
 use hale_ui::prelude::*;
 
 use super::Page;
-use super::stage::{Foot, on_sheet, open, title};
+use super::stage::{Foot, on_sheet, open};
 use crate::app::{Installer, Msg as All};
 use crate::world::Refusal;
 
@@ -62,24 +62,25 @@ fn more_than_usual(said: &Words) -> Words {
 #[must_use]
 pub fn done(app: &Installer, env: &Env) -> Node<All> {
     let name = app.person.full_name.split_whitespace().next().unwrap_or_default().to_owned();
-    let mut body = Vec::new();
-    body.extend(app.portrait.in_a_ring(env.pick(112.0, 168.0), env).filter(|_| !name.is_empty()));
+    let mut inside = Vec::new();
+    inside.extend(app.portrait.in_a_ring(env.pick(136.0, 200.0), env).filter(|_| !name.is_empty()));
     let head = if name.is_empty() {
         t("Hale kuruldu", "Hale is installed")
     } else {
         t(format!("Hazır, {name}"), format!("All set, {name}"))
     };
-    body.push(title(
-        env,
-        head,
-        t(
+    inside.push(heading(head).size(env.pick(32.0, 44.0)).center().lines(2).width(FILL));
+    let mut body: Vec<Node<All>> = vec![
+        text(t(
             "Bilgisayarı yeniden başlat. Ekran kararınca kurulum belleğini çıkar; takılı kalırsa bu kurulum yeniden açılır.",
             "Restart the computer. When the screen goes dark, take out the installation stick; if it stays in, this installation opens again.",
-        ),
-    ));
+        ))
+        .size(env.pick(16.0, 18.0))
+        .into(),
+    ];
     let more = more_than_usual(&app.work.said);
     if !more.is_empty() {
-        body.push(text(more).size(15.0).ink(Ink::Text2).center().width(FILL));
+        body.push(text(more).size(15.0).ink(Ink::Text2).into());
     }
     let foot = if app.end.restarting {
         Foot::plain(RingState::Working).word(t("Yeniden başlatılıyor", "Restarting"))
@@ -88,8 +89,8 @@ pub fn done(app: &Installer, env: &Env) -> Node<All> {
             action(t("Yeniden başlat", "Restart"), All::End(Msg::Restart)).icon(Icon::Restart),
         )
     };
-    let body = column(body).gap(env.pick(24.0, 36.0)).items(Align::Center);
-    open(app, env, foot, body)
+    let inside = column(inside).gap(env.pick(14.0, 22.0)).items(Align::Center);
+    open(app, env, foot, inside, column(body).gap(10.0))
 }
 
 #[must_use]
@@ -139,9 +140,9 @@ pub fn failed(app: &Installer, env: &Env) -> Node<All> {
     };
     let restart = link(t("Yeniden başlat", "Restart"), All::End(Msg::Restart)).id("restart");
     let foot = Foot::plain(RingState::Failed)
-        .left(restart.size(16.0))
-        .right(link(save, All::End(Msg::Save)).id("save").enabled(!state.saving).size(16.0))
+        .left(restart.framed())
+        .right(link(save, All::End(Msg::Save)).id("save").enabled(!state.saving).framed())
         .right(action(t("Yeniden dene", "Try again"), All::End(Msg::Again)));
     let head = t("Kurulum tamamlanmadı", "The installation did not finish");
-    on_sheet(app, env, foot, head, false, column(body).gap(env.pick(18.0, 26.0)))
+    on_sheet(app, env, foot, head, column(body).gap(env.pick(18.0, 26.0)))
 }

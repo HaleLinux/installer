@@ -1,14 +1,15 @@
 //! The way through the pages: which ones are needed here, and what comes before and after each.
 
-use hale_ui::{App, Cx};
+use hale_ui::{App, Cx, Words, t};
 
 use super::{Installer, Msg, Seen};
+use crate::pages::rail::Step;
 use crate::pages::{Page, apps, disk, lock, memo, network, person, signin};
 
 impl Installer {
     /// The pages in their order, as far as they are needed here.
     fn way(&self) -> Vec<Page> {
-        let mut way = vec![Page::Place, Page::Appearance, Page::Network, Page::Disk, Page::Lock];
+        let mut way = vec![Page::Place, Page::Desktop, Page::Network, Page::Disk, Page::Lock];
         way.extend([Page::Person, Page::Portrait, Page::Apps]);
         way.extend([Page::Memo, Page::Details, Page::SignIn, Page::Summary]);
         way.retain(|page| match page {
@@ -37,17 +38,62 @@ impl Installer {
     /// The number of this page and of all. A page with details belongs to the one before.
     #[must_use]
     pub fn number(&self) -> (usize, usize) {
-        let way: Vec<Page> =
-            self.way().into_iter().filter(|p| !matches!(p, Page::Details | Page::SignIn)).collect();
+        let way = self.questions();
         if self.changing {
             return (way.len(), way.len());
         }
-        let here = match self.page {
+        (way.iter().position(|p| *p == self.question()).map_or(way.len(), |n| n + 1), way.len())
+    }
+
+    fn questions(&self) -> Vec<Page> {
+        self.way().into_iter().filter(|p| !matches!(p, Page::Details | Page::SignIn)).collect()
+    }
+
+    /// The question this page belongs to.
+    fn question(&self) -> Page {
+        match self.page {
             Page::Details | Page::SignIn | Page::Others => Page::Memo,
             Page::Look => Page::Place,
             page => page,
+        }
+    }
+
+    /// Somebody is answering questions, and nothing has been written to the disk.
+    #[must_use]
+    pub fn is_asking(&self) -> bool {
+        let busy = matches!(self.page, Page::Work | Page::Done | Page::Failed);
+        !busy && !self.leaving && !self.is_unattended()
+    }
+
+    /// All steps in words, and how far each one is; the last one is the installation itself.
+    #[must_use]
+    pub fn steps(&self) -> Vec<(Words, Step)> {
+        let mut steps = Vec::new();
+        let working = matches!(self.page, Page::Work | Page::Failed);
+        let done = self.page == Page::Done;
+        if self.is_unattended() {
+            // Nobody is asked anything.
+            let now = if working || done { Step::Done } else { Step::Now };
+            steps.push((t("Hazırlık", "Preparation"), now));
+        } else {
+            let (way, here) = (self.questions(), self.question());
+            let at = way.iter().position(|page| *page == here).unwrap_or(way.len());
+            steps.extend(way.iter().enumerate().map(|(n, page)| {
+                let step = match n.cmp(&at) {
+                    std::cmp::Ordering::Equal => Step::Now,
+                    std::cmp::Ordering::Greater if !self.changing => Step::Later,
+                    _ => Step::Done,
+                };
+                (page.name(), step)
+            }));
+        }
+        let last = match (done, working) {
+            (true, _) => Step::Done,
+            (_, true) => Step::Now,
+            _ => Step::Later,
         };
-        (way.iter().position(|p| *p == here).map_or(way.len(), |n| n + 1), way.len())
+        steps.push((Page::Work.name(), last));
+        steps
     }
 
     pub(super) fn go(&mut self, page: Page, cx: &mut Cx<Msg>) {

@@ -7,13 +7,14 @@ use std::sync::Arc;
 
 use hale_install::files::Files;
 use hale_ui::prelude::*;
+use hale_ui::{Design, Style};
 
 use crate::auto::{self, Auto, End};
 use crate::machine::{Disk, Machine};
-use crate::pages::appearance::{Cards, Look};
+use crate::pages::desktop::{Desktop, Look, Previews};
 use crate::pages::{
-    self, Page, appearance, apps, disk, end, lock, look, memo, network, person, place, portrait,
-    signin, stage, summary, work,
+    self, Page, apps, desktop, disk, end, lock, look, memo, network, person, place, portrait,
+    signin, sky, summary, work,
 };
 use crate::plan;
 use crate::splash::Splash;
@@ -36,6 +37,8 @@ pub enum Msg {
     Mood,
     /// One of the looks, for the pages and for the system.
     Dress(Look),
+    /// One of the desktops, for the system.
+    Settle(Desktop),
     /// The pictures a person can choose from, and the one that was chosen.
     Portraits(Vec<Avatar>),
     Portrait(usize),
@@ -100,10 +103,11 @@ pub struct Installer {
     pub leaving: bool,
     /// The look of the pages now, and of the system later.
     pub look: Look,
+    pub desktop: Desktop,
     pub portrait: portrait::State,
     /// What the pages stand on, painted once.
-    pub skies: stage::Skies,
-    pub cards: Cards,
+    pub skies: sky::Skies,
+    pub previews: Previews,
     /// Counts the pages shown, so that each one can appear softly.
     pub visit: u32,
     /// What was on the screen before.
@@ -142,9 +146,10 @@ impl Installer {
             end: end::State::default(),
             leaving: false,
             look: Look::default(),
+            desktop: Desktop::default(),
             portrait: portrait::State::default(),
-            skies: stage::Skies::default(),
-            cards: Cards::default(),
+            skies: sky::Skies::default(),
+            previews: Previews::default(),
             visit: 0,
             splash: Splash::default(),
             changing: false,
@@ -321,7 +326,7 @@ impl Installer {
         }
         match self.page {
             Page::Place => place::view(self, env),
-            Page::Appearance => appearance::view(self, env),
+            Page::Desktop => desktop::view(self, env),
             Page::Look => look::view(self, env),
             Page::Network => network::view(self, env),
             Page::Disk => disk::view(self, env),
@@ -345,6 +350,8 @@ impl App for Installer {
     type Msg = Msg;
 
     fn start(&mut self, cx: &mut Cx<Msg>) {
+        // The colours, letters and shapes of the desktop that is Hale's own.
+        cx.wear(Design::of(Style::Tan));
         cx.set_lang(self.place.language().speaks);
         if self.is_unattended() {
             return self.fetch_plan(cx);
@@ -387,6 +394,10 @@ impl App for Installer {
             }
             Msg::Dress(look) => {
                 self.dress(look, cx);
+                cx.unfocus();
+            }
+            Msg::Settle(desktop) => {
+                self.desktop = desktop;
                 cx.unfocus();
             }
             Msg::Portraits(all) => self.portrait.found(all),
@@ -454,12 +465,14 @@ impl App for Installer {
             }
             (Code::Escape, Page::Work | Page::Done | Page::Failed) => {}
             (Code::Escape, _) => self.back(cx),
-            (Code::Right | Code::Down, Page::Appearance) => self.dress(self.look.beside(1), cx),
-            (Code::Left | Code::Up, Page::Appearance) => self.dress(self.look.beside(-1), cx),
+            (Code::Right, Page::Desktop) => self.desktop = self.desktop.beside(1),
+            (Code::Left, Page::Desktop) => self.desktop = self.desktop.beside(-1),
+            (Code::Down, Page::Desktop) => self.dress(self.look.beside(1), cx),
+            (Code::Up, Page::Desktop) => self.dress(self.look.beside(-1), cx),
             (Code::Right | Code::Down, Page::Portrait) => self.portrait.turn(1),
             (Code::Left | Code::Up, Page::Portrait) => self.portrait.turn(-1),
-            (Code::Right, Page::Apps) => cx.focus("apps"),
-            (Code::Left, Page::Apps) => cx.focus("groups"),
+            (Code::Right, Page::Apps) => self.apps.turn(1, cx),
+            (Code::Left, Page::Apps) => self.apps.turn(-1, cx),
             _ => {}
         }
     }

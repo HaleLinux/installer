@@ -3,9 +3,10 @@
 use std::rc::Rc;
 
 use hale_ui::prelude::*;
+use hale_ui::{Color, Corner, icon, pressable};
 
 use super::finder::Finder;
-use super::stage::{Foot, on_sheet, open as open_page};
+use super::stage::{Foot, lead, on_sheet, under_head, way_back};
 use crate::app::{Installer, Msg as All};
 use crate::places::{KEYBOARDS, Keyboard, LANGUAGES, Language, Zone, zones};
 use crate::tongues;
@@ -247,43 +248,52 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
     let language = state.language();
     let rows: Vec<_> = LANGUAGES.iter().map(|l| item(l.name)).collect();
     let list = choice("language", rows, Some(state.language), |row| All::Place(Msg::Language(row)))
-        .row_height(env.pick(42.0, 52.0))
+        .row_height(env.pick(50.0, 60.0))
         .autofocus();
-    // Follows the language by itself; who needs another one finds it here.
-    let own = |id: &'static str, what: What, label: Words, value: Words| {
-        row![
-            text(label).size(15.0).ink(Ink::Text2),
-            spring(),
-            link(value, All::Place(Msg::Open(what))).id(id).size(15.0),
-        ]
-        .gap(12.0)
-        .items(Align::Baseline)
-        .width(FILL)
-    };
-    let body = col![
-        col![
-            heading(language.greeting).size(env.pick(62.0, 92.0)).center().width(FILL),
-            text(t("Hangi dili konuşuyorsun?", "Which language do you speak?"))
-                .size(env.pick(16.0, 18.0))
-                .ink(Ink::Text2)
-                .center()
-                .width(FILL),
-        ]
-        .gap(env.pick(2.0, 8.0))
-        .width(FILL),
-        list.width(FILL),
-        col![
-            own("keyboard", What::Keyboard, t("Klavye", "Keyboard"), state.keyboard().name()),
-            own("zone", What::Zone, t("Saat", "Clock"), zone_words(state)),
-            text(language.note).size(14.0).ink(Ink::Text2),
-        ]
-        .gap(8.0)
-        .width(FILL)
-        .pad_xy(20.0, 0.0),
+    // Both follow the language by themselves; who needs another one finds it here.
+    let beside = col![
+        own(
+            "keyboard",
+            Icon::Keyboard,
+            t("Klavye", "Keyboard"),
+            state.keyboard().name(),
+            What::Keyboard
+        ),
+        own("zone", Icon::Clock, t("Saat", "Clock"), zone_words(state), What::Zone),
+        text(language.note).size(14.0).ink(Ink::Text2),
     ]
-    .gap(env.pick(22.0, 36.0));
-    let off = link(t("Bilgisayarı kapat", "Shut down"), All::Leave(true)).id("off").size(16.0);
-    open_page(app, env, super::next(app).left(off), body)
+    .gap(env.pick(12.0, 16.0))
+    .width(env.pick(300.0, 380.0));
+    let asked = t("Hangi dili konuşuyorsun?", "Which language do you speak?");
+    let body = col![
+        lead(env, asked),
+        row![list.width(FILL), beside].gap(env.pick(28.0, 56.0)).items(Align::Start).width(FILL),
+    ]
+    .gap(env.pick(20.0, 36.0));
+    let head = heading(language.greeting).size(env.pick(62.0, 92.0));
+    under_head(app, env, super::next(app), head.into(), body)
+}
+
+/// What follows from the language, and a press leads to another one.
+fn own(id: &'static str, sign: Icon, label: Words, value: Words, what: What) -> Node<All> {
+    pressable(id, Some(All::Place(Msg::Open(what))), move |touched| {
+        let env = touched.env;
+        let edge = if touched.focused { Ink::Accent } else { Ink::Raw(Color::CLEAR) };
+        let back = if touched.hovered { Ink::Hover } else { env.tint() };
+        let words =
+            col![text(label).size(14.0).ink(Ink::Text2), text(value).size(16.0).medium().lines(2),]
+                .gap(2.0)
+                .width(FILL);
+        row![icon(sign, 24.0, 1.7, Ink::Accent), words, icon(Icon::Right, 18.0, 1.8, Ink::Text2)]
+            .gap(14.0)
+            .items(Align::Center)
+            .width(FILL)
+            .pad_xy(18.0, 14.0)
+            .back(back)
+            .edge(edge, [2.0; 4])
+            .radius(env.corner(Corner::Card))
+    })
+    .width(FILL)
 }
 
 /// Shows that the chosen keyboard writes what is on its keys.
@@ -336,18 +346,13 @@ fn list(app: &Installer, env: &Env, open: &Open) -> Node<All> {
             .gap(8.0),
         ),
     };
-    let body = row![left, right.width(env.pick(300.0, 440.0))]
-        .gap(env.pick(40.0, 80.0))
+    let body = row![left, right.width(env.pick(270.0, 400.0))]
+        .gap(env.pick(28.0, 56.0))
         .items(Align::Start)
         .fill();
-    let close = row![
-        key_cap("Esc"),
-        link(t("Vazgeç", "Cancel"), All::Place(Msg::Close)).id("close").size(16.0)
-    ]
-    .gap(10.0)
-    .items(Align::Center);
+    let close = way_back(t("Vazgeç", "Cancel"), All::Place(Msg::Close), "close");
     let take =
         action(t("Seç", "Choose"), All::Place(Msg::Take)).enabled(open.finder.chosen().is_some());
-    let foot = Foot::new(app, take).left(close);
-    on_sheet(app, env, foot, title, true, body)
+    let foot = Foot::beside(app).left(close).right(take);
+    on_sheet(app, env, foot, title, body)
 }

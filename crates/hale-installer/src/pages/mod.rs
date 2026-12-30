@@ -1,7 +1,7 @@
 //! The pages, one question each.
 
-pub mod appearance;
 pub mod apps;
+pub mod desktop;
 pub mod disk;
 pub mod end;
 pub mod finder;
@@ -12,7 +12,9 @@ pub mod network;
 pub mod person;
 pub mod place;
 pub mod portrait;
+pub mod rail;
 pub mod signin;
+pub mod sky;
 pub mod stage;
 pub mod summary;
 pub mod tour;
@@ -21,15 +23,15 @@ pub mod work;
 use hale_ui::prelude::*;
 
 use crate::app::{Installer, Msg};
-use stage::{Foot, open, title};
+use stage::{Foot, lead, on_sheet, way_back};
 
 /// Where the person is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Page {
     /// Language, keyboard, time zone.
     Place,
-    /// Night, day, or by the hour.
-    Appearance,
+    /// The desktop; night, day, or by the hour.
+    Desktop,
     /// Still looking at the computer; goes on by itself.
     Look,
     Network,
@@ -54,23 +56,23 @@ pub enum Page {
 }
 
 impl Page {
-    /// What the page is about, below the line.
+    /// What the page is about, in the rail and in the ring.
     #[must_use]
     pub fn name(self) -> Words {
         match self {
             Page::Place => t("Dil", "Language"),
-            Page::Appearance => t("Görünüm", "Appearance"),
+            Page::Desktop => t("Masaüstü", "Desktop"),
             Page::Look => t("Bilgisayar", "Computer"),
             Page::Network => t("İnternet", "Internet"),
             Page::Disk => t("Disk", "Disk"),
             Page::Lock => t("Şifreleme", "Encryption"),
-            Page::Person => t("Sen", "You"),
+            Page::Person => t("Hesap", "Account"),
             Page::Portrait => t("Resmin", "Your picture"),
             Page::Apps => t("Uygulamalar", "Applications"),
             Page::Memo | Page::Details | Page::SignIn => t("Memo", "Memo"),
             Page::Others => t("Başka yardımcılar", "Other assistants"),
             Page::Summary => t("Son bakış", "Review"),
-            Page::Work => t("Kuruluyor", "Installing"),
+            Page::Work => t("Kurulum", "Installation"),
             Page::Done => t("Kuruldu", "Installed"),
             Page::Failed => t("Olmadı", "Didn’t work"),
         }
@@ -89,26 +91,18 @@ pub fn next(app: &Installer) -> Foot {
 /// Asks before the computer goes off.
 #[must_use]
 pub fn leaving(app: &Installer, env: &Env) -> Node<Msg> {
-    let body = title(
+    let body = lead(
         env,
-        t("Bilgisayar kapansın mı?", "Shut the computer down?"),
         t(
             "Diske hiçbir şey yazılmadı. İstediğin zaman yeniden başlayabilirsin.",
             "Nothing was written to the disk. You can start again whenever you want.",
         ),
     );
-    let stay = row![
-        key_cap("Esc"),
-        link(t("Kuruluma dön", "Back to the installation"), Msg::Leave(false))
-            .id("stay")
-            .size(16.0)
-    ]
-    .gap(10.0)
-    .items(Align::Center);
+    let stay = t("Kuruluma dön", "Back to the installation");
     let foot = Foot::beside(app)
-        .left(stay)
+        .left(way_back(stay, Msg::Leave(false), "stay"))
         .right(action(t("Kapat", "Shut down"), Msg::Off).icon(Icon::Power));
-    open(app, env, foot, body)
+    on_sheet(app, env, foot, t("Bilgisayar kapansın mı?", "Shut the computer down?"), body)
 }
 
 /// A setting with its value and a way to change it.

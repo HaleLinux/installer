@@ -15,6 +15,7 @@ fn page(scene: &Scene) -> Page {
     scene.stage.app().page
 }
 
+/// The corner of the screen belongs to the rail.
 fn is_light(s: &Scene) -> bool {
     let [_, r, g, b] = s.stage.pixels()[0].to_be_bytes();
     r.min(g).min(b) > 150
@@ -27,7 +28,7 @@ fn the_look_changes_on_every_page_and_disturbs_nothing() {
     s.click("mood").shows("Gece");
     assert!(is_light(&s) && page(&s) == Page::Place);
     // Enter still means the page, not the link that was clicked.
-    s.enter().shows("Nasıl görünsün?");
+    s.enter().shows("Masaüstün nasıl olsun?");
     assert!(is_light(&s), "it stays from page to page");
     s.to(Page::Person).write("Işıl").press(Code::F(2)).write(" Güneş").shows("Işıl Güneş");
     assert!(!is_light(&s) && page(&s) == Page::Person);
@@ -63,14 +64,70 @@ fn caps_lock_is_told_at_every_password() {
 #[test]
 fn the_look_is_chosen_with_arrows_and_goes_with_the_plan() {
     let mut s = Scene::small(new_computer());
-    s.enter().shows("Nasıl görünsün?").press(Code::Right);
+    s.enter().shows("Masaüstün nasıl olsun?").press(Code::Down);
     assert!(is_light(&s), "at once, everywhere");
-    s.press(Code::Right).shows("akşam olunca koyu");
+    s.press(Code::Down).shows("akşam olunca koyu");
     // Half past five in the morning.
     assert!(!is_light(&s));
-    s.press(Code::Right).up_to_the_summary().shows("Saate göre");
-    s.click("change-look").click("look-day").enter().shows("Kurmaya hazır").hold(2100.0);
+    s.press(Code::Down).up_to_the_summary().shows("Saate göre");
+    s.click("change-look").click("look 1").enter().shows("Kurmaya hazır").hold(2100.0);
     assert_eq!(s.plan()["look"], "day");
+}
+
+#[test]
+fn whoever_does_not_choose_gets_tan() {
+    let mut s = Scene::small(new_computer());
+    s.enter().shows("Tan").shows("Ada").shows("Pano").shows("Hale Merkezi’nden");
+    s.up_to_the_summary().shows("Tan, Gece").hold(2100.0);
+    assert_eq!(s.plan()["style"], "tan");
+}
+
+#[test]
+fn a_desktop_is_chosen_with_arrows_or_the_pointer() {
+    let mut s = Scene::small(new_computer());
+    s.enter().times(Code::Right, 5).up_to_the_summary().shows("Pano, Gece");
+    s.click("change-look").press(Code::Left).enter().shows("Ada, Gece");
+    // A press on a picture chooses, and Enter still means the page.
+    s.click("change-look").click("style-pano").enter().shows("Pano, Gece").hold(2100.0);
+    let plan = s.plan();
+    assert_eq!((&plan["style"], &plan["look"]), (&"pano".into(), &"night".into()));
+    // The engine takes it.
+    let read = hale_install::plan::Plan::read(plan.to_string().as_bytes()).unwrap();
+    assert_eq!(read.style, "pano");
+}
+
+/// The previews show the look that is chosen, not only the pages around them.
+#[test]
+fn the_pictures_follow_the_look() {
+    let mut s = Scene::small(new_computer());
+    let middle = |s: &Scene| {
+        // The sky above the windows in the picture of Tan: its upper edge, near its middle.
+        let [_, r, g, b] = s.stage.pixels()[150 * 1024 + 380].to_be_bytes().map(u32::from);
+        (r + g + b) / 3
+    };
+    s.enter();
+    let night = middle(&s);
+    s.press(Code::Down);
+    assert!(middle(&s) > night + 80, "{night} {}", middle(&s));
+}
+
+/// What the first days are like depends on the desktop: nobody reads about a place it does not have.
+#[test]
+fn the_tour_speaks_of_the_desktop_that_was_chosen() {
+    let says = [
+        ("İşlerin solda durur", "sol sütunun en üstünde"),
+        ("Uygulamaların altta", "Command"),
+        ("Başlat sol altta", "Başlat menüsünü açar"),
+    ];
+    for (n, (head, key)) in says.into_iter().enumerate() {
+        let mut s = Scene::small(new_computer());
+        s.enter().times(Code::Right, n).start().shows(head);
+        for other in says.iter().filter(|o| o.0 != head) {
+            s.hides(other.0);
+        }
+        s.stage.advance(14_500.0);
+        s.shows(key);
+    }
 }
 
 #[test]

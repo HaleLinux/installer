@@ -234,7 +234,7 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
     // Without a card there is nothing to connect to: then this is the way on.
     if here && !state.around.online && state.around.wifi {
         let words = t("İnternetsiz devam et", "Continue without internet");
-        without = Some(link(words, All::Net(Msg::Without)).id("without").size(16.0));
+        without = Some(link(words, All::Net(Msg::Without)).id("without").framed());
     }
     let main = if state.around.online {
         action(t("Devam", "Continue"), All::Next)
@@ -253,7 +253,7 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
     // The list scrolls; the other states are a sentence or two.
     let tall = state.around.wifi && !state.around.online;
     let head = t("İnternete bağlan", "Connect to the internet");
-    on_sheet(app, env, foot, head, tall, {
+    on_sheet(app, env, foot, head, {
         let body = column(body).gap(env.pick(18.0, 28.0));
         if tall { body.fill() } else { body }
     })
@@ -302,8 +302,8 @@ fn wireless(state: &State, env: &Env) -> Node<All> {
     };
     let list =
         choice("networks", rows, at, |row| All::Net(Msg::Pick(row))).height(FILL).autofocus();
-    row![list, side(state).width(env.pick(380.0, 480.0))]
-        .gap(env.pick(40.0, 80.0))
+    row![list, side(state).width(env.pick(320.0, 440.0))]
+        .gap(env.pick(28.0, 56.0))
         .items(Align::Start)
         .fill()
 }
@@ -321,7 +321,7 @@ fn row_of(net: &Net) -> hale_ui::Item {
             .right(t(format!("parolasız, {}", strength.tr), format!("open, {}", strength.en))),
         Guard::Account => row
             .icon(Icon::Lock)
-            .right(t("hesap ister, burada olmaz", "needs an account, not possible here"))
+            .right(t("hesap ister, burada olmaz", "needs an account, not here"))
             .off(true),
         _ => row.icon(Icon::Lock).right(strength),
     }

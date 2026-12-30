@@ -78,14 +78,14 @@ impl Splash {
         // The start screen is always dark, whatever the pages below it look like.
         let ink = Ink::Raw(Mood::Night.palette().ring);
         // Its ring becomes the great one of the pages, and only then it gives way.
-        let ground = Ground::of(env);
+        let great = Ground::of(env).ring;
         let between = |from: f32, to: f32| from + (to - from) * gone;
-        let size = between(at(place.size), 2.0 * ground.radius);
-        let left = between(at(place.left), env.width / 2.0 - ground.radius);
-        let top = between(at(place.ground - place.size), ground.line - 2.0 * ground.radius);
+        let size = between(at(place.size), 2.0 * great.radius);
+        let left = between(at(place.left), great.x - great.radius);
+        let top = between(at(place.ground - place.size), great.y - great.radius);
         let ring = ring(RingState::Idle)
             .size(size)
-            .stroke(between(at(place.weight), ground.weight))
+            .stroke(between(at(place.weight), great.weight))
             .ink(ink);
         let ring = stack([ring.into()]).pad_each(left, top, 0.0, 0.0);
         let sky = picture(kept.as_ref()?).opacity((1.0 - 1.6 * gone).max(0.0));

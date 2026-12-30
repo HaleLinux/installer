@@ -1,92 +1,83 @@
-//! What every page stands on: the sky of the wallpaper, the horizon, and on it the great ring that closes
-//! a little more with every step. A page either takes place inside the ring ([`open`]) or, when it has
-//! more to show, on a sheet that stands on the line in front of it ([`on_sheet`]).
-
-use std::cell::RefCell;
-use std::rc::Rc;
+//! What every page stands on. At the left the [`rail`] with the steps, behind everything the sky with the
+//! ring that closes a little more with every step, and at the right the sheet with one question on it
+//! ([`on_sheet`]). While Hale is installed there is nothing to ask: then the sheet gives way, and what is
+//! worth knowing stands inside the ring and on a card below it ([`open`]).
 
 use hale_ui::prelude::*;
-use hale_ui::tokens::{LINE_HAIRLINE, MOTION_SLOW, RADIUS};
-use hale_ui::{Halo, Id, Picture, day_sky_around, fade, night_sky_around, picture};
+use hale_ui::tokens::{LINE_HAIRLINE, MOTION_SLOW, RING_WORKING_WEIGHT};
+use hale_ui::{Color, Id, picture};
 
-use super::{MOOD_KEY, Page};
+use super::rail::{self, rail};
+use super::{Page, sky};
 use crate::app::{Installer, Msg};
 
-/// Where line and ring are, in logical units.
+/// The middle, the outer radius and the weight of a ring, in logical units.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Disc {
+    pub x: f32,
+    pub y: f32,
+    pub radius: f32,
+    pub weight: f32,
+}
+
+impl Disc {
+    fn new(x: f32, y: f32, radius: f32) -> Self {
+        Self { x: x.round(), y: y.round(), radius, weight: (radius * 0.02).max(2.0) }
+    }
+
+    /// Whether there is room for words in it.
+    fn is_great(&self) -> bool {
+        self.radius > 60.0
+    }
+}
+
+/// Where everything is on a screen of this size.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Ground {
-    /// The upper edge of the line.
+    /// The width of the rail.
+    pub rail: f32,
+    /// The horizon.
     pub line: f32,
-    /// Outer radius of the ring. It stands on the line, in the middle.
-    pub radius: f32,
-    /// The weight of its line.
-    pub weight: f32,
+    /// The ring beside the sheet. On a small screen it is the sign at the head of the rail.
+    pub ring: Disc,
+    /// The ring when there is no sheet.
+    pub open: Disc,
+    /// The sheet: left, top, width and height.
+    pub sheet: [f32; 4],
+    /// The space between the sheet and the edge of the screen.
+    air: f32,
 }
 
 impl Ground {
     #[must_use]
     pub fn of(env: &Env) -> Self {
-        let line = (env.height - env.pick(84.0, 112.0)).round();
-        let air = env.pick(24.0, 40.0);
-        let radius = ((line - air).min(env.width - 2.0 * air) / 2.0).floor();
-        Self { line, radius, weight: env.pick(2.0, 3.0) }
-    }
-
-    /// The width of what stands inside the ring.
-    #[must_use]
-    pub fn inside(&self) -> f32 {
-        (self.radius * 1.36).min(620.0).round()
-    }
-
-    /// The highest a sheet can be: the crest of the ring rises behind it, with the title in it.
-    #[must_use]
-    pub fn sheet(&self, env: &Env) -> f32 {
-        (2.0 * self.radius - env.pick(120.0, 168.0)).round()
-    }
-
-    #[must_use]
-    pub fn sheet_width(env: &Env) -> f32 {
-        (env.width - 2.0 * env.pick(48.0, 96.0)).min(env.pick(1040.0, 1240.0)).round()
-    }
-}
-
-/// The skies that were painted, one for each size of screen. Pages move across them in every frame, so they
-/// are kept as pixels: 3 MB for a small screen, a third of the time of working them out again.
-#[derive(Default)]
-pub struct Skies(RefCell<Vec<Sky>>);
-
-struct Sky {
-    size: (u32, u32),
-    mood: Mood,
-    picture: Rc<Picture>,
-}
-
-impl Skies {
-    fn of(&self, env: &Env, ground: &Ground) -> Rc<Picture> {
-        let px = |v: f32| (v * env.scale).round();
-        let size = (px(env.width) as u32, px(env.height) as u32);
-        let mut all = self.0.borrow_mut();
-        if let Some(sky) = all.iter().find(|s| s.size == size && s.mood == env.mood) {
-            return Rc::clone(&sky.picture);
-        }
-        let halo = Halo {
-            x: env.width / 2.0 * env.scale,
-            y: (ground.line - ground.radius) * env.scale,
-            r: ground.radius * env.scale,
+        let rail = if env.width < 1200.0 { 200.0 } else { env.pick(224.0, 272.0) };
+        let air = env.pick(12.0, 28.0);
+        let free = env.width - rail;
+        let line = (env.height * 0.735).round();
+        let width = (free * 0.7).clamp(800.0, 1400.0).min(free - 2.0 * air).round();
+        let height = (env.height - 2.0 * air).min(env.pick(780.0, 940.0)).round();
+        let sheet = [env.width - air - width, ((env.height - height) / 2.0).round(), width, height];
+        let stage = free - width - air;
+        let ring = if stage < 230.0 {
+            Disc::new(rail::MARK.0, rail::MARK.1, rail::MARK.2)
+        } else {
+            let radius = (stage / 2.0 - env.pick(24.0, 40.0)).min(line * 0.38).floor();
+            Disc::new(rail + stage / 2.0, line * 0.57, radius)
         };
-        let paint = if env.mood == Mood::Day { day_sky_around } else { night_sky_around };
-        let picture = Rc::new(paint(size.0, size.1, halo).kept());
-        all.retain(|s| s.size != size);
-        // Sizes that are not in use any more, when monitors come and go.
-        if all.len() >= 4 {
-            all.remove(0);
-        }
-        all.push(Sky { size, mood: env.mood, picture: Rc::clone(&picture) });
-        picture
+        let radius = (line * env.pick(0.37, 0.4)).min(free * 0.32).floor();
+        let open = Disc::new(rail + free / 2.0, line * env.pick(0.46, 0.5), radius);
+        Self { rail, line, ring, open, sheet, air }
+    }
+
+    /// The width of what stands on the sheet.
+    #[must_use]
+    pub fn content(&self, env: &Env) -> f32 {
+        self.sheet[2] - 2.0 * env.pick(30.0, 48.0)
     }
 }
 
-/// What stands below the line and how the ring is.
+/// What stands at the lower end of a sheet or card, and how the ring is.
 pub struct Foot {
     ring: RingState,
     word: Words,
@@ -94,8 +85,6 @@ pub struct Foot {
     right: Vec<Node<Msg>>,
     /// The part of the last gap that closes while a key is held.
     held: f32,
-    /// Whether the look can be changed here.
-    pub mood: bool,
 }
 
 /// How far the person is on the way, as a part of the ring.
@@ -108,26 +97,14 @@ impl Foot {
     /// For a page of the way: how far it is, the way back and the one main action.
     #[must_use]
     pub fn new(app: &Installer, action: impl Into<Node<Msg>>) -> Self {
-        let (number, of) = app.number();
-        let name = app.page.name();
-        let word = if app.is_changing() {
-            name
-        } else {
-            t(
-                format!("{}  ·  {number} / {of}", name.tr),
-                format!("{}  ·  {number} / {of}", name.en),
-            )
-        };
         let left = if app.page == Page::Place { Vec::new() } else { vec![back()] };
-        let ring = RingState::Progress(progress(app));
-        Self { ring, word, left, right: vec![action.into()], held: 0.0, mood: true }
+        Self { left, right: vec![action.into()], ..Self::beside(app) }
     }
 
     /// For a page beside the way.
     #[must_use]
     pub fn plain(ring: RingState) -> Self {
-        let (left, right) = (Vec::new(), Vec::new());
-        Self { ring, word: Words::default(), left, right, held: 0.0, mood: true }
+        Self { ring, word: Words::default(), left: Vec::new(), right: Vec::new(), held: 0.0 }
     }
 
     /// Beside the way, with the ring as it was.
@@ -143,6 +120,7 @@ impl Foot {
         self
     }
 
+    /// A few quiet words between both sides.
     #[must_use]
     pub fn word(mut self, word: Words) -> Self {
         self.word = word;
@@ -169,80 +147,139 @@ impl Foot {
         self.right.push(node.into());
         self
     }
+
+    /// The row itself: the way back is always at the left end, the way on at the right one.
+    fn row(
+        left: Vec<Node<Msg>>,
+        word: Words,
+        held: f32,
+        right: Vec<Node<Msg>>,
+        env: &Env,
+    ) -> Node<Msg> {
+        let mut all = left;
+        all.push(spring());
+        if !word.is_empty() {
+            if held > 0.0 {
+                // On a small screen the ring of the page is small; here nobody can overlook it.
+                all.push(ring(RingState::Progress(held)).size(30.0).stroke(2.0).into());
+            }
+            all.push(text(word).size(15.0).ink(Ink::Text2).lines(1).into());
+        }
+        all.extend(right);
+        row(all).gap(14.0).items(Align::Center).width(FILL).height(env.pick(48.0, 54.0))
+    }
 }
 
 /// The way back, with its key.
 #[must_use]
 pub fn back() -> Node<Msg> {
-    row![key_cap("Esc"), link(t("Geri", "Back"), Msg::Back).id("back").size(16.0)]
-        .gap(10.0)
-        .items(Align::Center)
+    way_back(t("Geri", "Back"), Msg::Back, "back")
 }
 
-/// The question of a page and one quiet sentence, both in the middle.
+/// Something that leads back where one was, as Escape does.
 #[must_use]
-pub fn title(env: &Env, title: Words, under: Words) -> Node<Msg> {
-    let head = heading(title).size(env.pick(26.0, 44.0)).center().width(FILL);
-    if under.is_empty() {
-        return head;
-    }
-    let under = text(under).size(env.pick(15.0, 18.0)).ink(Ink::Text2).center().width(FILL);
-    col![head, under].gap(env.pick(6.0, 10.0)).width(FILL)
+pub fn way_back(words: Words, msg: Msg, id: &'static str) -> Node<Msg> {
+    row![link(words, msg).id(id).icon(Icon::Left).framed(), key_cap("Esc")]
+        .gap(12.0)
+        .items(Align::Center)
 }
 
 /// The sentence below the title of a sheet.
 #[must_use]
 pub fn lead(env: &Env, words: Words) -> Node<Msg> {
-    text(words).size(env.pick(15.0, 18.0)).ink(Ink::Text2).into()
+    text(words).size(env.pick(16.0, 18.0)).ink(Ink::Text2).into()
 }
 
-/// A page inside the ring.
-#[must_use]
-pub fn open(app: &Installer, env: &Env, foot: Foot, body: impl Into<Node<Msg>>) -> Node<Msg> {
-    let ground = Ground::of(env);
-    let body = body.into().width(ground.inside());
-    // The middle of the ring, a little higher: that is where the eye expects it.
-    let place = stack([body.at(Align::Center, Align::Center)])
-        .width(FILL)
-        .height(2.0 * ground.radius - env.pick(8.0, 16.0));
-    whole(app, env, foot, place)
-}
-
-/// A page that places its content itself: `body` has the whole ring, from its top to the line.
-#[must_use]
-pub fn whole(app: &Installer, env: &Env, foot: Foot, body: Node<Msg>) -> Node<Msg> {
-    let ground = Ground::of(env);
-    let top = ground.line - 2.0 * ground.radius;
-    let place = stack([appear(app, env, body)]).width(FILL).pad_each(0.0, top, 0.0, 0.0);
-    scene(app, env, foot, place)
-}
-
-/// A page on a sheet, with its title above. A `tall` one takes all the height there is, for lists that
-/// scroll; the others are as high as their content.
+/// A page on the sheet: its question, what belongs to it, and the ways on and back.
 #[must_use]
 pub fn on_sheet(
     app: &Installer,
     env: &Env,
     foot: Foot,
     head: Words,
-    tall: bool,
     body: impl Into<Node<Msg>>,
 ) -> Node<Msg> {
+    let head = heading(head).size(env.pick(32.0, 44.0));
+    under_head(app, env, foot, head.into(), body.into())
+}
+
+/// The same with a title of one's own.
+#[must_use]
+pub fn under_head(
+    app: &Installer,
+    env: &Env,
+    foot: Foot,
+    head: Node<Msg>,
+    body: Node<Msg>,
+) -> Node<Msg> {
     let ground = Ground::of(env);
-    let most = ground.sheet(env);
-    let line = LINE_HAIRLINE;
-    let sheet = stack([body.into().width(FILL)])
-        .width(Ground::sheet_width(env))
-        .pad_xy(env.pick(32.0, 48.0), env.pick(24.0, 40.0));
-    let sheet = if tall { sheet.height(most) } else { sheet.max_height(most) };
-    let sheet =
-        sheet.back(Ink::Sheet).round_top(RADIUS).edge(Ink::Hairline, [line, line, line, 0.0]);
-    let all = col![title(env, head, Words::default()), appear(app, env, sheet)]
-        .gap(env.pick(18.0, 28.0))
-        .items(Align::Center)
-        .width(FILL);
-    let place = stack([all.at(Align::Center, Align::End)]).width(FILL).height(ground.line);
-    scene(app, env, foot, place)
+    let [x, y, width, height] = ground.sheet;
+    let Foot { ring: state, word, left, right, held } = foot;
+    let body = stack([appear(app, env, body.width(FILL))]).fill();
+    let feet = Foot::row(left, word, held, right, env);
+    let sheet = col![head.width(FILL), body, feet]
+        .gap(env.pick(12.0, 16.0))
+        .width(width)
+        .height(height)
+        .pad_xy(env.pick(30.0, 48.0), env.pick(24.0, 40.0));
+    let sheet = surface(env, sheet).shift(x, y);
+    let inside = ground.ring.is_great().then(|| number(app, &ground.ring)).flatten();
+    scene(app, env, (state, held), ground.ring, inside, sheet)
+}
+
+/// The colours and the shape of a sheet or card.
+fn surface(env: &Env, node: Node<Msg>) -> Node<Msg> {
+    node.back(Ink::Sheet)
+        .radius(WINDOW)
+        .edge(Ink::Hairline, [LINE_HAIRLINE; 4])
+        .shadow(env.pick(24.0, 40.0))
+}
+
+/// The radius of a window in this design.
+const WINDOW: f32 = 22.0;
+
+/// How far one is, inside the ring.
+fn number(app: &Installer, disc: &Disc) -> Option<Node<Msg>> {
+    if !app.is_asking() {
+        return None;
+    }
+    let size = if disc.radius > 170.0 { 62.0 } else { 44.0 };
+    Some(
+        col![
+            heading(rail::number(app)).size(size).figures(),
+            text(app.page.name()).size(if size > 44.0 { 18.0 } else { 15.0 }).medium(),
+        ]
+        .items(Align::Center),
+    )
+}
+
+/// A page without a sheet: `inside` stands in the ring, `card` with the ways on below it.
+#[must_use]
+pub fn open(
+    app: &Installer,
+    env: &Env,
+    foot: Foot,
+    inside: Node<Msg>,
+    card: Node<Msg>,
+) -> Node<Msg> {
+    let ground = Ground::of(env);
+    let Foot { ring: state, word, left, right, held } = foot;
+    let free = env.width - ground.rail;
+    let width = (free - 2.0 * ground.air).min(env.pick(720.0, 860.0));
+    let feet = Foot::row(left, word, held, right, env);
+    let card = col![card.width(FILL), feet]
+        .gap(env.pick(12.0, 18.0))
+        .width(width)
+        .pad_xy(env.pick(24.0, 32.0), env.pick(18.0, 28.0));
+    let card = surface(env, card).at(Align::Center, Align::End);
+    let place = stack([appear(app, env, card)]).width(FILL).height(FILL).pad_each(
+        ground.rail,
+        0.0,
+        0.0,
+        env.pick(16.0, 40.0),
+    );
+    let inside = inside.max_width((ground.open.radius * 1.6).round());
+    scene(app, env, (state, held), ground.open, Some(appear(app, env, inside)), place)
 }
 
 /// Each page comes softly, once.
@@ -251,13 +288,18 @@ fn appear(app: &Installer, env: &Env, node: Node<Msg>) -> Node<Msg> {
     if up >= 1.0 { node } else { node.opacity(up).shift(0.0, (1.0 - up) * 12.0) }
 }
 
-/// Sky, line and ring with what stands there.
-#[must_use]
-pub fn scene(app: &Installer, env: &Env, foot: Foot, place: Node<Msg>) -> Node<Msg> {
+/// Sky, ring and rail with what stands before them.
+fn scene(
+    app: &Installer,
+    env: &Env,
+    (state, held): (RingState, f32),
+    disc: Disc,
+    inside: Option<Node<Msg>>,
+    place: Node<Msg>,
+) -> Node<Msg> {
     let ground = Ground::of(env);
-    let Foot { ring: state, word, left, right, held, mood } = foot;
-    // The two halves of the broken ring would run through the title. At this size it stays whole, red,
-    // and stands where the work stopped.
+    // The two halves of the broken ring would run through what is around it. At this size it stays whole,
+    // red, and stands where the work stopped.
     let broken = state == RingState::Failed;
     let state = match state {
         RingState::Failed => RingState::Progress(app.work.reached()),
@@ -268,46 +310,102 @@ pub fn scene(app: &Installer, env: &Env, foot: Foot, place: Node<Msg>) -> Node<M
         }
         other => other,
     };
-    let size = 2.0 * ground.radius;
-    let mut great = ring(state).size(size).stroke(ground.weight);
-    if broken {
-        great = great.ink(Ink::Red);
+    let great = disc.is_great();
+    let mut layers = Vec::new();
+    layers.extend(app.skies.sky(env, ground.line).map(|sky| picture(&sky)));
+    if great {
+        layers.extend(sky::glow(&app.skies, env, ground.line, disc.x, disc.y, disc.radius));
+        layers.extend(around(env, state, &disc, broken));
+        if let Some(inside) = inside {
+            let side = 2.0 * disc.radius;
+            let place = stack([inside.at(Align::Center, Align::Center)]).width(side).height(side);
+            layers.push(place.shift(disc.x - disc.radius, disc.y - disc.radius));
+        }
     }
-    let great =
-        stack([great.into()]).pad_each((env.width - size) / 2.0, ground.line - size, 0.0, 0.0);
-    let ink = env.palette().ring;
-    let stops = vec![
-        (0.0, ink.fade(0.0)),
-        (0.22, ink.fade(0.3)),
-        (0.5, ink.fade(0.92)),
-        (0.78, ink.fade(0.3)),
-        (1.0, ink.fade(0.0)),
-    ];
-    let line = stack([fade(stops).width(FILL).height(2.0)]).width(FILL).pad_each(
-        0.0,
-        ground.line,
-        0.0,
-        0.0,
-    );
-    let side = env.pick(48.0, 96.0);
-    let word = text(word).size(env.pick(14.0, 16.0)).figures().ink(Ink::Text2).lines(1);
-    let below = stack([
-        row(left).gap(28.0).items(Align::Center).at(Align::Start, Align::Center),
-        word.at(Align::Center, Align::Center),
-        row(right).gap(28.0).items(Align::Center).at(Align::End, Align::Center),
-    ])
-    .fill()
-    .pad_xy(side, 0.0);
-    let below = stack([below]).fill().pad_each(0.0, ground.line + 2.0, 0.0, 0.0);
-    let mut layers = vec![picture(&app.skies.of(env, &ground)), great, line, place, below];
-    if mood {
-        let other = if env.mood == Mood::Day { t("Gece", "Night") } else { t("Gündüz", "Day") };
-        let switch =
-            row![key_cap(format!("F{MOOD_KEY}")), link(other, Msg::Mood).id("mood").size(14.0)]
-                .gap(8.0)
-                .items(Align::Center);
-        let top = env.pick(24.0, 40.0);
-        layers.push(stack([switch.at(Align::End, Align::Start)]).fill().pad_xy(side, top));
+    layers.push(place);
+    layers.push(rail(app, env, ground.rail, great));
+    if !great {
+        layers.extend(around(env, state, &disc, broken));
     }
     stack(layers).fill()
+}
+
+/// The ring itself, and the light at the end of what is done.
+fn around(env: &Env, state: RingState, disc: &Disc, broken: bool) -> Vec<Node<Msg>> {
+    let great = disc.is_great();
+    let ink = match (broken, great && env.mood == Mood::Day) {
+        (true, _) => Ink::Red,
+        // In front of the morning sky it is the light itself.
+        (_, true) => Ink::Raw(Color::rgba(255, 255, 255, 255)),
+        _ => Ink::Ring,
+    };
+    let at = |node: Node<Msg>, x: f32, y: f32| node.shift(x, y);
+    let (left, top, size) = (disc.x - disc.radius, disc.y - disc.radius, 2.0 * disc.radius);
+    let heavy = disc.weight * RING_WORKING_WEIGHT;
+    let mut all = Vec::new();
+    if great {
+        // White light needs a darker way to run on.
+        let day = env.mood == Mood::Day && !broken;
+        let way =
+            if day { env.palette().ring.fade(0.26) } else { ink.of(env.palette()).fade(0.24) };
+        let faint = Ink::Raw(way);
+        all.push(at(ring(RingState::Idle).size(size).stroke(heavy).ink(faint).into(), left, top));
+    }
+    all.push(at(ring(state).size(size).stroke(disc.weight).ink(ink).into(), left, top));
+    if let (RingState::Progress(part), true) = (state, great) {
+        let angle = std::f32::consts::TAU * (part.clamp(0.0, 1.0) - 0.25);
+        let way = disc.radius - heavy / 2.0;
+        let (x, y) = (disc.x + way * angle.cos(), disc.y + way * angle.sin());
+        for (wide, ink) in [(2.4, Ink::Raw(Color::rgba(255, 255, 255, 255))), (1.1, Ink::Action)] {
+            let r = heavy * wide / 2.0;
+            let dot = space().width(2.0 * r).height(2.0 * r).radius(r).back(ink);
+            all.push(at(dot, x - r, y - r));
+        }
+    }
+    all
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use hale_ui::headless::Stage;
+    use hale_ui::{Cx, Options};
+
+    /// Looks at the ground of a screen of some size.
+    struct Look(std::cell::Cell<Option<Ground>>);
+
+    impl App for Look {
+        type Msg = ();
+        fn view(&self, env: &Env) -> Node<()> {
+            self.0.set(Some(Ground::of(env)));
+            space()
+        }
+        fn update(&mut self, (): (), _: &mut Cx<()>) {}
+    }
+
+    #[test]
+    fn nothing_lies_on_the_rail_or_beside_the_screen() {
+        for (width, height) in [
+            (1024, 768),
+            (1280, 800),
+            (1366, 768),
+            (1440, 900),
+            (1920, 1080),
+            (2560, 1440),
+            (3440, 1440),
+        ] {
+            let stage =
+                Stage::new(Look(Default::default()), width, height, 1.0, Options::default());
+            let g = stage.app().0.get().unwrap();
+            let [x, y, w, h] = g.sheet;
+            assert!(w >= 790.0 && x >= g.rail && x + w <= width as f32, "{width}: {g:?}");
+            assert!(h >= 700.0 && y >= 0.0 && y + h <= height as f32, "{width}: {g:?}");
+            for ring in [g.ring, g.open].iter().filter(|r| r.is_great()) {
+                assert!(ring.y + ring.radius < g.line, "{width}: {g:?}");
+                assert!(ring.x - ring.radius > g.rail && ring.y > ring.radius, "{width}: {g:?}");
+            }
+            // The ring stands free beside the sheet, or it is the sign of the rail.
+            assert!(g.ring.x + g.ring.radius < x, "{width}: {g:?}");
+        }
+    }
 }

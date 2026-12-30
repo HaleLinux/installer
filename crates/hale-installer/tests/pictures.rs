@@ -56,6 +56,14 @@ fn like_disks() -> Play {
 
 /// Two nobody can tell apart: the engine lets nobody choose one.
 fn twins() -> Play {
+    beside_twins(empty_disk())
+}
+
+fn twins_and_windows() -> Play {
+    beside_twins(windows_disk())
+}
+
+fn beside_twins(disk: Disk) -> Play {
     let why = hale_install::messages::disk_twin();
     let twin = |path: &str| Disk {
         path: path.into(),
@@ -65,7 +73,7 @@ fn twins() -> Play {
         why_not: Some(t(why.tr.clone(), why.en.clone())),
         ..Disk::default()
     };
-    Play::new(laptop(vec![empty_disk(), twin("/dev/sda"), twin("/dev/sdb")]))
+    Play::new(laptop(vec![disk, twin("/dev/sda"), twin("/dev/sdb")]))
 }
 
 fn downloading() -> Line {
@@ -95,11 +103,14 @@ const STATES: &[State] = &[
     ("04-zones", connected, |s| {
         s.click("zone").write("alma");
     }),
-    ("04-appearance", connected, |s| {
+    ("04-desktop", connected, |s| {
         s.enter();
     }),
-    ("04-appearance-auto", connected, |s| {
+    ("04-desktop-pano", connected, |s| {
         s.enter().times(Code::Right, 2);
+    }),
+    ("04-desktop-auto", connected, |s| {
+        s.enter().press(Code::Right).times(Code::Down, 2);
     }),
     ("05-network", offline, |s| {
         s.to(Page::Network);
@@ -182,7 +193,7 @@ const STATES: &[State] = &[
         s.to(Page::Apps);
     }),
     ("20-apps-more", connected, |s| {
-        s.to(Page::Apps).times(Code::Down, 2).press(Code::Right).press(Code::Space);
+        s.to(Page::Apps).times(Code::Right, 2).press(Code::Space);
         s.press(Code::Down).press(Code::Down).press(Code::Space);
     }),
     ("21-memo", connected, |s| {
@@ -300,12 +311,17 @@ const STATES: &[State] = &[
     ("35-disk-twins", twins, |s| {
         s.up_to_the_summary().click("change-disk");
     }),
+    // The fullest disk page there is.
+    ("36-disk-twins-windows", twins_and_windows, |s| {
+        s.to(Page::Disk).press(Code::Tab).press(Code::Down);
+    }),
 ];
 
-const SIZES: [(&str, (u32, u32, f32)); 4] = [
+const SIZES: [(&str, (u32, u32, f32)); 5] = [
     ("1024", (1024, 768, 1.0)),
     ("1366", (1366, 768, 1.0)),
     ("1920", (1920, 1080, 1.0)),
+    ("2560", (2560, 1440, 1.0)),
     ("3840", (3840, 2160, 2.0)),
 ];
 
@@ -418,7 +434,7 @@ fn no_page_is_forgotten() {
     // A new page needs a picture: this match stops compiling, and the list above grows.
     let _ = |page: Page| match page {
         Page::Place
-        | Page::Appearance
+        | Page::Desktop
         | Page::Portrait
         | Page::Look
         | Page::Network

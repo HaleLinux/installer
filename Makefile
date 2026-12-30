@@ -22,7 +22,7 @@ check:
 	$(CARGO) clippy --locked --workspace --all-targets -- -D warnings
 	$(CARGO) test --locked --workspace
 
-# Every page in both languages and four sizes, for looking at: build/pictures.
+# Every page in both languages and five sizes, for looking at: build/pictures.
 pictures:
 	HALE_UI_ALL=1 HALE_UI_OUT=$(CURDIR)/$(BUILD)/pictures $(CARGO) test --locked -p hale-installer --test pictures
 

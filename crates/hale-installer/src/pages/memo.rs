@@ -229,13 +229,13 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
                 "The assistant of this system. You say what you want, it does it. Choose how it thinks.",
             ),
         ),
-        row![list.width(FILL), column(told).gap(12.0).width(env.pick(440.0, 560.0))]
-            .gap(env.pick(36.0, 72.0))
+        row![list.width(FILL), column(told).gap(12.0).width(env.pick(376.0, 500.0))]
+            .gap(env.pick(28.0, 56.0))
             .items(Align::Start)
             .width(FILL),
     ]
     .gap(env.pick(20.0, 32.0));
-    on_sheet(app, env, super::next(app), t("Memo ile tanış", "Meet Memo"), false, body)
+    on_sheet(app, env, super::next(app), t("Memo ile tanış", "Meet Memo"), body)
 }
 
 /// Memo's own words say that one of the subscriptions can be signed in to right now. That needs
@@ -271,7 +271,7 @@ pub fn others(app: &Installer, env: &Env) -> Node<All> {
         ),
     );
     let foot = Foot::new(app, action(t("Tamam", "Done"), All::Next));
-    on_sheet(app, env, foot, t("Başka yardımcılar", "Other assistants"), false, body)
+    on_sheet(app, env, foot, t("Başka yardımcılar", "Other assistants"), body)
 }
 
 fn agents(app: &Installer, env: &Env, under: Words) -> Node<All> {
@@ -315,7 +315,7 @@ pub fn details(app: &Installer, env: &Env) -> Node<All> {
         }
         _ => (t("Hangi model çalışsın?", "Which model should run here?"), model(app, env)),
     };
-    on_sheet(app, env, super::next(app), head, false, body)
+    on_sheet(app, env, super::next(app), head, body)
 }
 
 fn key(app: &Installer, env: &Env) -> Node<All> {
@@ -358,14 +358,12 @@ fn key(app: &Installer, env: &Env) -> Node<All> {
         .ink(Ink::Text3),
     ]
     .gap(12.0)
-    .width(env.pick(480.0, 640.0));
-    col![
-        row![Node::from(list).width(FILL), right]
-            .gap(env.pick(40.0, 88.0))
-            .items(Align::Start)
-            .width(FILL),
-    ]
-    .gap(env.pick(24.0, 40.0))
+    .width(env.pick(420.0, 560.0));
+    row![Node::from(list).width(FILL), right]
+        .gap(env.pick(28.0, 56.0))
+        .items(Align::Start)
+        .width(FILL)
+        .pad_each(0.0, env.pick(8.0, 12.0), 0.0, 0.0)
 }
 
 fn subscription(app: &Installer, env: &Env) -> Node<All> {
@@ -402,7 +400,7 @@ fn subscription(app: &Installer, env: &Env) -> Node<All> {
         .ink(Ink::Text2),
     ]
     .gap(12.0)
-    .width(env.pick(480.0, 640.0));
+    .width(env.pick(420.0, 560.0));
     col![
         lead(
             env,
@@ -411,7 +409,7 @@ fn subscription(app: &Installer, env: &Env) -> Node<All> {
                 "Which subscription that you already pay for should Memo use?",
             ),
         ),
-        row![list.width(FILL), right].gap(env.pick(40.0, 88.0)).items(Align::Start).width(FILL),
+        row![list.width(FILL), right].gap(env.pick(28.0, 56.0)).items(Align::Start).width(FILL),
     ]
     .gap(env.pick(24.0, 40.0))
 }

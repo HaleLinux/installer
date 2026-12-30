@@ -22,6 +22,7 @@ struct Written<'a> {
     apps: Vec<&'a str>,
     memo: Memo<'a>,
     look: &'a str,
+    style: &'a str,
     image: &'a Image,
 }
 
@@ -108,6 +109,7 @@ pub fn write(app: &Installer) -> Secret {
             state: app.memo.service().and_then(|s| app.sign.done(&s.id)).map(|(_, state)| state),
         },
         look: app.look.name(),
+        style: app.desktop.name(),
         image: app.chosen_image(),
     };
     // Large enough that it does not grow: a buffer that grows leaves copies behind.

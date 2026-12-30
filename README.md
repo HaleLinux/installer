@@ -50,8 +50,9 @@ step `engine` (`/usr/lib/memo/setup engine`); everybody else gets it at the firs
 the installation longer. `hale-install skip` (or the link on the page) ends that step, and what is missing is
 fetched at the first start. That is no error either.
 
-The name of the profile picture (`user.picture`) and the look (`look`: `night`, `day` or `auto`) are checked
-and passed on in `/etc/hale/firstboot.json`.
+The name of the profile picture (`user.picture`), the look (`look`: `night`, `day` or `auto`) and the desktop
+(`style`: `tan`, `ada` or `pano`) are checked and passed on in `/etc/hale/firstboot.json`. All three may be
+missing; a system that does not know the desktops ignores `style`.
 
 `check` and `run` only accept a disk that `probe` has shown since the computer was started, and the
 plan has to repeat the `mark` of that disk (`disk.mark`): a hash of what the disk says about itself and
@@ -63,15 +64,21 @@ about the network; while an installation is running it shows no disks.
 
 ## The screens
 
-One question per page: language and keyboard, look, internet (only without a connection), disk (not when
+One question per page: language and keyboard, desktop and look, internet (only without a connection), disk (not when
 there is only one and it is empty), encryption (only on a computer with a battery; the summary offers it
-everywhere), person, profile picture, applications, Memo, summary. The sky is the ground of every page, and
-the ring in it grows with the steps. The look that is chosen holds for the pages at once and for the installed
-system; F2, or the words beside it at the top, changes between night and day from anywhere.
+everywhere), account, profile picture, applications, Memo, summary. The rail on the left names the steps: done,
+now and to come. The question lies on a sheet of the same size everywhere, with the way back at its lower left and
+the way on at its lower right. Behind it is the sky, and the ring in it grows with the steps; where there is no
+room beside the sheet, the ring stands small at the top of the rail.
+
+The pages wear the desktop Tan. The page “How should your desktop look?” shows Tan, Ada and Pano as they are;
+whoever does not choose gets Tan. The pictures (`data/desktops`) are taken from the designs, by night and by day, in
+Turkish and in English. The look that is chosen holds for the pages at once and for the installed system; F2, or the
+button at the foot of the rail, changes between night and day from anywhere.
 
 Nothing is written before the summary, and there only after Enter or the pointer was held for two seconds.
-Then the ring closes with the progress of the engine, what is happening now stands in it, and beside it a slow
-tour shows what Hale can do. What the engine writes down is behind “Details”. Enter goes on with what is
+Then the ring closes with the progress of the engine, what is happening now stands in it, and below it a slow
+tour shows what Hale can do and where it is on the chosen desktop. What the engine writes down is behind “Details”. Enter goes on with what is
 chosen, Esc goes back, Tab and the arrows move inside a page.
 
 The pictures come from `/usr/share/hale/avatars` (`index.json` and PNG files, repository `brand`); without
@@ -114,7 +121,7 @@ Rust 1.90 or newer.
 make build                      build/hale-install and build/hale-installer
 make check                      format, lints and all tests, without root or network
 make choices                    take over the choices about Memo from ../memo-package
-make pictures                   every page in Turkish and English, both looks and four sizes: build/pictures
+make pictures                   every page in Turkish and English, both looks and five sizes: build/pictures
 make install DESTDIR=… PREFIX=/usr
 cargo test -- --ignored flathub compare data/apps.json with Flathub
 ```
@@ -141,7 +148,8 @@ restart, with an engine that only pretends; its scene `medium` does it on the re
 | `crates/hale-installer/src/app.rs`, `pages/` | the state of the screens and the way through them, one file for each page |
 | `…/plan.rs` | the answers, written down for the engine |
 | `…/app/way.rs`, `newer.rs` | which pages are needed here, and their order; the newer system or the one of the medium |
-| `…/pages/stage.rs`, `tour.rs` | the sky and the ring behind every page; the cards beside the progress |
+| `…/pages/stage.rs`, `sky.rs`, `rail.rs` | the frame of every page: sheet and ring, the sky behind them, the steps |
+| `…/pages/desktop.rs`, `tour.rs` | the choice of the desktop; the cards below the progress |
 | `…/tongues.rs`, `data/lang/` | the other languages |
 | `…/world.rs`, `real/` | what is outside: the engine, NetworkManager, the sign-in of Memo, a USB stick |
 | `…/data/zones.txt` | places with their time zone |

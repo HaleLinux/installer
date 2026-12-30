@@ -10,7 +10,7 @@ repository = "https://github.com/HaleLinux/installer"
 publish = false
 
 [workspace.dependencies]
-hale-ui = { git = "https://github.com/HaleLinux/ui", default-features = false }
+hale-ui = { git = "https://github.com/HaleLinux/ui", branch = "themes", default-features = false }
 qrcodegen = "1.8"
 rqrr = { version = "0.10", default-features = false }
 rustix = { version = "1.1.7", features = ["event", "fs", "mount", "process", "stdio", "system"] }
@@ -20,6 +20,8 @@ sha2 = "0.11"
 signal-hook = "0.4.6"
 yescrypt = "0.1"
 zeroize = "1"
+# The one that hale-ui has.
+zune-jpeg = { version = "0.5.17", default-features = false, features = ["std"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

@@ -1,9 +1,10 @@
 //! While the system goes onto the disk there is time: what is worth knowing on the first day, slowly,
-//! one thing after the other.
+//! one thing after the other. Where something is depends on the desktop that was chosen.
 
 use hale_ui::prelude::*;
 use hale_ui::tokens::MOTION_SLOW;
 
+use super::desktop::Desktop;
 use crate::app::Msg;
 
 /// How long one thing stays, in milliseconds.
@@ -15,16 +16,71 @@ struct Card {
     keys: &'static [&'static str],
 }
 
-fn cards() -> [Card; 7] {
-    [
-        Card {
-            head: t("Her şey tek satırdan", "Everything from one line"),
-            words: t(
-                "Bu tuşa bas ve yaz: uygulama, dosya, ayar ya da Memo’ya bir soru. Klavyende üzerinde Windows işareti olabilir.",
-                "Press this key and type: an application, a file, a setting or a question for Memo. On your keyboard it may show the Windows logo.",
-            ),
-            keys: &["Meta"],
-        },
+/// Where everything begins on the desktop that was chosen.
+fn first(desktop: Desktop) -> [Card; 2] {
+    let keys = &["Meta"];
+    let search = t("Bir tuşla her şey", "Everything with one key");
+    match desktop {
+        Desktop::Tan => [
+            Card {
+                head: t("İşlerin solda durur", "Your work stands on the left"),
+                words: t(
+                    "Birlikte açtığın pencereler bir iş olur; birine basınca hepsi gelir. Uygulamaların onların altında. Gökyüzündeki halka günün: takvimindekiler saatinin yerinde durur.",
+                    "Windows you use together become one piece of work, and one press brings all of them. Your applications are below. The ring in the sky is your day, with your appointments at their hours.",
+                ),
+                keys: &[],
+            },
+            Card {
+                head: search,
+                words: t(
+                    "Bu tuşa bas ve yaz: uygulama, dosya, ayar ya da Memo’ya bir soru. Aynı yer sol sütunun en üstünde. Tuşun üzerinde Windows işareti olabilir.",
+                    "Press this key and type: an application, a file, a setting or a question for Memo. The same place is at the top of the left column. The key may show the Windows logo.",
+                ),
+                keys,
+            },
+        ],
+        Desktop::Ada => [
+            Card {
+                head: t("Uygulamaların altta", "Your applications are at the bottom"),
+                words: t(
+                    "Öndeki pencerenin menüleri üstteki ince çubuktadır. Çubuğun ortasındaki ada bir iş sürerken büyür: çalan müzik, süren bir yedekleme.",
+                    "The menus of the window in front are in the thin bar at the top. The island in its middle grows while something is going on, such as music or a backup.",
+                ),
+                keys: &[],
+            },
+            Card {
+                head: search,
+                words: t(
+                    "Bu tuşa bas ve yaz: uygulama, dosya, ayar ya da Memo’ya bir soru. Klavyende üzerinde Windows ya da Command işareti olabilir.",
+                    "Press this key and type: an application, a file, a setting or a question for Memo. On your keyboard it may show the Windows or the Command sign.",
+                ),
+                keys,
+            },
+        ],
+        Desktop::Pano => [
+            Card {
+                head: t("Başlat sol altta", "Start is at the bottom left"),
+                words: t(
+                    "Açık pencerelerin adları yanında sıralanır, saat ve bildirimler sağ altta. Dosyalarını masaüstüne de koyabilirsin.",
+                    "The names of your open windows stand beside it; clock and notifications are at the bottom right. Files can lie on the desktop, too.",
+                ),
+                keys: &[],
+            },
+            Card {
+                head: search,
+                words: t(
+                    "Bu tuş Başlat menüsünü açar. Hemen yazmaya başla: uygulama, dosya, ayar ya da Memo’ya bir soru. Tuşun üzerinde Windows işareti olabilir.",
+                    "This key opens the start menu. Just begin to type: an application, a file, a setting or a question for Memo. The key may show the Windows logo.",
+                ),
+                keys,
+            },
+        ],
+    }
+}
+
+fn cards(desktop: Desktop) -> Vec<Card> {
+    let mut all = Vec::from(first(desktop));
+    all.extend([
         Card {
             head: t("Memo hep yanında", "Memo is always beside you"),
             words: t(
@@ -36,8 +92,8 @@ fn cards() -> [Card; 7] {
         Card {
             head: t("Beğendiğin gibi olsun", "Make it look like yours"),
             words: t(
-                "Memo’ya nasıl bir masaüstü istediğini anlat ya da beğendiğin bir ekran görüntüsünü ver. Renkleri, duvar kağıdını ve satırı ona göre değiştirir; istersen hepsi geri gelir.",
-                "Tell Memo what kind of desktop you want, or give it a screenshot you like. It changes colours, wallpaper and the line to match, and all of it can be undone.",
+                "Memo’ya nasıl bir masaüstü istediğini anlat ya da beğendiğin bir ekran görüntüsünü ver. Renkleri, yazıyı ve duvar kağıdını ona göre değiştirir; istersen hepsi geri gelir. Masaüstünün kendisini de Hale Merkezi’nden değiştirebilirsin.",
+                "Tell Memo what kind of desktop you want, or give it a screenshot you like. It changes colours, letters and wallpaper to match, and all of it can be undone. The desktop itself can be changed in Hale Center.",
             ),
             keys: &[],
         },
@@ -73,12 +129,13 @@ fn cards() -> [Card; 7] {
             ),
             keys: &[],
         },
-    ]
+    ]);
+    all
 }
 
-/// The card that is on since `begin`, in the middle of what is around it.
+/// The card that is on since `begin`, beside its keys.
 #[must_use]
-pub fn view(begin: f64, env: &Env) -> Node<Msg> {
+pub fn view(desktop: Desktop, begin: f64, env: &Env) -> Node<Msg> {
     let since = (env.now - begin).max(0.0);
     let (turn, at) = ((since / STAY) as usize, since % STAY);
     let fade = f64::from(MOTION_SLOW);
@@ -90,21 +147,38 @@ pub fn view(begin: f64, env: &Env) -> Node<Msg> {
     } else if !env.still {
         env.again_in(STAY - fade - at + 1.0);
     }
-    let mut all = cards();
+    let mut all = cards(desktop);
     let count = all.len();
-    let Card { head, words, keys } = std::mem::replace(&mut all[turn % count], empty());
-    let mut parts: Vec<Node<Msg>> = vec![
-        text(head).size(env.pick(18.0, 22.0)).strong().center().width(FILL),
-        text(words).size(16.0).ink(Ink::Text2).center().width(FILL),
-    ];
+    let Card { head, words, keys } = all.swap_remove(turn % count);
+    let told = col![heading(head).size(22.0), text(words).size(16.0).ink(Ink::Text2),]
+        .gap(6.0)
+        .width(FILL);
+    let mut parts = vec![told];
     if !keys.is_empty() {
-        let caps = keys.iter().map(|k| Node::from(key_cap(*k)));
-        parts.push(row(caps).gap(8.0).align(Align::Center));
+        parts.push(row(keys.iter().map(|k| Node::from(key_cap(*k)))).gap(8.0));
     }
-    // As high as the longest one, so that what is above stays where it is.
-    column(parts).gap(10.0).width(FILL).height(env.pick(168.0, 180.0)).opacity(seen as f32)
+    // As high as the longest one, so that nothing moves when the next one comes.
+    row(parts)
+        .gap(28.0)
+        .items(Align::Center)
+        .width(FILL)
+        .height(env.pick(100.0, 104.0))
+        .opacity(seen as f32)
 }
 
-fn empty() -> Card {
-    Card { head: Words::default(), words: Words::default(), keys: &[] }
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_desktop_is_told_in_every_language() {
+        for code in ["de", "fr", "es", "az"] {
+            let tongue = crate::tongues::of(Some(code)).unwrap();
+            for card in Desktop::ALL.into_iter().flat_map(cards) {
+                for words in [card.head, card.words] {
+                    assert_ne!(tongue.say(&words.en), words.en, "{code}");
+                }
+            }
+        }
+    }
 }

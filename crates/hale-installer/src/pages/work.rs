@@ -145,30 +145,24 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
     } else {
         t("Ayrıntılar", "Details")
     };
-    foot = foot.left(link(words, All::Work(Msg::Details)).id("details").size(16.0));
+    foot = foot.left(link(words, All::Work(Msg::Details)).id("details").framed());
     if state.can_skip() {
         let words = t("Bunu sonraya bırak", "Leave this for later");
-        foot = foot.right(link(words, All::Work(Msg::Skip)).id("skip").size(16.0));
+        foot = foot.right(link(words, All::Work(Msg::Skip)).id("skip").framed());
     }
     if state.details { details(app, env, foot) } else { plain(app, env, foot) }
 }
 
 fn plain(app: &Installer, env: &Env, foot: Foot) -> Node<All> {
     let state = &app.work;
-    let body = col![
+    let inside = col![
         heading(percent(state.line.overall)).size(env.pick(92.0, 128.0)).figures(),
-        col![
-            text(state.step()).size(env.pick(18.0, 22.0)).medium().center().width(FILL),
-            text(state.pace.words()).size(16.0).figures().ink(Ink::Text2),
-        ]
-        .gap(4.0)
-        .items(Align::Center)
-        .width(FILL),
-        tour::view(state.begin, env).pad_each(0.0, env.pick(28.0, 48.0), 0.0, 0.0),
+        text(state.step()).size(env.pick(16.0, 22.0)).medium().center().width(FILL),
+        text(state.pace.words()).size(env.pick(15.0, 16.0)).figures().center().width(FILL),
     ]
-    .gap(env.pick(6.0, 12.0))
+    .gap(env.pick(2.0, 8.0))
     .items(Align::Center);
-    open(app, env, foot, body)
+    open(app, env, foot, inside, tour::view(app.desktop, state.begin, env))
 }
 
 /// For whoever wants to know: every step so far, and the numbers of the one that is under way.
@@ -204,12 +198,12 @@ fn details(app: &Installer, env: &Env, foot: Foot) -> Node<All> {
         figures.push(figure(rate(line.rate)));
     }
     let head = t("Hale kuruluyor", "Installing Hale");
-    let percent = heading(percent(line.overall)).size(32.0).figures();
+    let percent = heading(percent(line.overall)).size(44.0).figures();
     let body = col![
         row![percent, row(figures).gap(28.0)].gap(28.0).items(Align::Baseline),
         rule(),
         column(lines).gap(env.pick(10.0, 14.0)).width(FILL),
     ]
     .gap(env.pick(16.0, 24.0));
-    on_sheet(app, env, foot, head, false, body)
+    on_sheet(app, env, foot, head, body)
 }
